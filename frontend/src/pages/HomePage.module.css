@@ -91,7 +91,11 @@
 }
 
 :global([data-theme="chuteam"]) .hub {
-  align-items: flex-start;
+  /* Centré, puis remonté : la marge du bas décale le centre vers le haut de la MOITIÉ de sa
+     valeur. Réglage unique : --chuteam-lift (0 = parfaitement centré). */
+  --chuteam-lift: 16dvh;
+  align-items: center;
+  padding-bottom: var(--chuteam-lift);
 }
 
 :global(:is([data-theme="famille"], [data-theme="chuteam"])) .content {
