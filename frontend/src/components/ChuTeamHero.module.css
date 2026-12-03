@@ -15,7 +15,40 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero {
+  .hero,
+  .backdrop {
     transition: opacity 0.4s ease;
+  }
+}
+
+/* Fond flouté : caché en paysage, où le plein cadre convient. */
+.backdrop {
+  display: none;
+}
+
+/* ── Écran en PORTRAIT : la vidéo ENTIÈRE, en bandeau au milieu de l'écran, sur l'affiche floutée.
+   Basé sur l'orientation (et non la largeur) : une tablette en portrait en profite aussi, un
+   téléphone tenu à l'horizontale garde le plein cadre. Tourner l'écran pendant la lecture ne
+   fait que changer ces règles : c'est la même vidéo qui continue. */
+@media (orientation: portrait) {
+  .hero {
+    object-fit: contain;             /* toute l'image, quitte à laisser des bandes vides… */
+    object-position: center;         /* …au milieu de l'écran : du flou au-dessus et en dessous */
+  }
+
+  .backdrop {
+    display: block;
+    position: absolute;
+    inset: -40px;                    /* déborde : le flou ne laisse pas de bord net (le .hub rogne) */
+    z-index: 0;                      /* sous la vidéo (qui la suit dans le DOM) et sous le contenu */
+    background-size: cover;
+    background-position: center;
+    filter: blur(22px) brightness(0.85) saturate(1.1);
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .backdrop.shown {
+    opacity: 1;
   }
 }
