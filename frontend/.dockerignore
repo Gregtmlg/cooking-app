@@ -10,3 +10,6 @@ dist/
 # Vite inline les variables VITE_* directement dans le bundle JS servi
 # au navigateur. Aucun fichier .env n'entre dans un contexte de build.
 .env*
+# Visuels d'accueil par thème (D6) : copie de dev, ignorée par Git. Second verrou :
+# même présents sur une machine qui construit l'image, ils n'y entrent pas.
+public/themes/

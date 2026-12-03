@@ -29,7 +29,12 @@ services:
     # liaison garantit la fermeture.
     ports:
       - "127.0.0.1:80:80"
+    # Visuels d'accueil par thème : données de l'INSTALLATION (principe 7), déposées une
+    # fois sur le serveur, jamais dans le dépôt ni dans l'image. :ro = Nginx peut les lire,
+    # jamais les modifier.
+    volumes:
+      - /srv/data/cooking/themes:/usr/share/nginx/themes:ro
     depends_on:
       - backend
     restart: unless-stopped
-    logging: *default-logging
+    logging: *default-logging

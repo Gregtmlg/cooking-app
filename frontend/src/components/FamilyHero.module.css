@@ -1,0 +1,35 @@
+/* Hero Famille : couche de fond du .hub (même place que le croquis neutre). */
+.hero {
+  position: absolute;
+  inset: 0;
+  z-index: 0;               /* DERRIÈRE le .content (z-index: 1) */
+  width: 100%;
+  height: 100%;
+  pointer-events: none;     /* décoratif : ne capte aucun clic destiné au menu */
+
+  /* Réglage unique de la durée du coup de gomme (D3 : « une dizaine de secondes »). */
+  --gomme-duration: 10s;
+}
+
+/* Le trait du masque. Épaisseur > écart maximal entre deux passes (cf. buildScribble) :
+   les passes se chevauchent, il ne reste aucune bande non révélée. */
+.gomme {
+  fill: none;
+  stroke: #fff;             /* blanc = la couleur est visible là où le trait est passé */
+  stroke-width: 380;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;      /* pathLength="1" : un tiret = tout le tracé */
+  stroke-dashoffset: 0;     /* état de base : tracé plein = image entière (reduced-motion, déjà vue) */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .playing {
+    animation: gomme var(--gomme-duration) ease-in-out both;
+  }
+}
+
+@keyframes gomme {
+  from { stroke-dashoffset: 1; }  /* rien de révélé */
+  to   { stroke-dashoffset: 0; }  /* tout révélé */
+}
