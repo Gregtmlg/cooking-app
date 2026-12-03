@@ -92,3 +92,22 @@ def set_theme(db: Session, profile: Profile, group_slug: str | None) -> None:
             raise NotInGroup(f"« {profile.display_name} » n'est pas dans le groupe '{group_slug}'.")
         profile.theme_group = group
     db.commit()
+
+
+# --- Visuels d'accueil par thème ------------------------------------------------------
+
+
+def can_view_theme_assets(profile: Profile, group_slug: str) -> bool:
+    """RÈGLE UNIQUE d'accès aux visuels d'accueil d'un groupe (principe 8).
+
+    Ces fichiers (image Famille, vidéo ChuTeam…) vivent sur le serveur, rangés par slug de
+    groupe (/srv/data/cooking/themes/<slug>/). Nginx les sert seulement si cette règle dit oui :
+    - l'admin voit tout (tous pouvoirs, cf. cahier §3) ;
+    - sinon il faut être MEMBRE du groupe : ces visuels montrent un cercle (des visages, pour
+      ChuTeam) et ne franchissent pas la frontière de groupe, comme les recettes.
+    Un slug inconnu donne simplement False : on ne distingue pas « n'existe pas » de
+    « pas pour vous » (anti-énumération).
+    """
+    if profile.account.is_admin:
+        return True
+    return any(group.slug == group_slug for group in profile.groups)
