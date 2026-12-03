@@ -29,3 +29,6 @@ dist/
 
 # OS
 Thumbs.db
+# Visuels d'accueil par thème (D6) : jamais dans le dépôt public.
+# En dev : frontend/public/themes/ ; en prod : /srv/data/cooking/themes/ sur le serveur.
+frontend/public/themes/

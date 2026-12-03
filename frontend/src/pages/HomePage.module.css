@@ -81,3 +81,29 @@
   from { opacity: 0; transform: translateY(-60px); }
   to { opacity: 1; transform: translateY(0); }
 }
+/* ── Thème Famille : titre et menu posés « sur la table » (bas de l'image, zone calme) ──
+   Même mécanisme que les palettes : on suit l'attribut data-theme posé sur <html>
+   (décidé par le serveur). :global() car cet attribut n'appartient pas à ce module. */
+:global([data-theme="famille"]) .hub {
+  align-items: flex-end;
+}
+
+:global([data-theme="famille"]) .content {
+  margin: var(--space-md);
+  padding: var(--space-lg) var(--space-xl);
+  border-radius: var(--radius-lg);
+  /* voile : le fond du thème, à demi transparent, pour la lisibilité sur l'image */
+  background-color: color-mix(in srgb, var(--color-background) 78%, transparent);
+}
+
+:global([data-theme="famille"]) .brand {
+  margin-bottom: var(--space-md);
+}
+
+/* Sur un écran large, le menu s'étale en ligne : il tient sur la table. */
+@media (min-width: 640px) {
+  :global([data-theme="famille"]) .menu {
+    flex-direction: row;
+    gap: var(--space-xl);
+  }
+}

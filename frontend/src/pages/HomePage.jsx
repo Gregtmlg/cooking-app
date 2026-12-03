@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import KitchenSketch from '../components/KitchenSketch.jsx'
+import HomeHero from '../components/HomeHero.jsx'
 import { useAuth } from '../auth/AuthContext'
 import { brandOf } from '../theme/theme'
 import { ROUTES } from '../routes'
@@ -17,7 +17,8 @@ function HomePage() {
   const { theme } = useAuth()
   return (
     <div className={styles.hub}>
-        <KitchenSketch />
+        {/* Emplacement thémé : le hero dépend du thème actif (cf. HomeHero). */}
+        <HomeHero />
         <div className={styles.content}>
             <h1 className={styles.brand}>{brandOf(theme)}</h1>
             <nav className={styles.menu}>
