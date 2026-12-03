@@ -110,6 +110,34 @@
   margin-bottom: var(--space-md);
 }
 
+/* ChuTeam en PORTRAIT : la vidéo est un bandeau au milieu de l'écran (cf. ChuTeamHero) ; le titre
+   et le menu se posent dans le flou du HAUT — jamais sur un visage. Cette zone est petite
+   (≈ 230 px sur un petit téléphone) : titre et menu y sont compactés. */
+@media (orientation: portrait) {
+  :global([data-theme="chuteam"]) .hub {
+    align-items: flex-start;
+    padding-bottom: 0;
+  }
+
+  :global([data-theme="chuteam"]) .content {
+    margin-top: var(--space-sm);
+    padding: var(--space-sm) var(--space-lg);
+  }
+
+  :global([data-theme="chuteam"]) .brand {
+    font-size: clamp(2rem, 9vw, 3rem);
+    margin-bottom: var(--space-xs);
+  }
+
+  :global([data-theme="chuteam"]) .menu {
+    gap: var(--space-xs);
+  }
+
+  :global([data-theme="chuteam"]) .item {
+    font-size: 1.25rem;
+  }
+}
+
 /* Sur un écran large, le menu s'étale en ligne : il tient dans la zone calme. */
 @media (min-width: 640px) {
   :global(:is([data-theme="famille"], [data-theme="chuteam"])) .menu {

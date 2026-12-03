@@ -7,6 +7,11 @@
 // - prod : /srv/data/cooking/themes/chuteam/{hero.webm, hero.mp4, poster.webp}, servis par
 //   Nginx après vérification par le backend (auth_request → /api/v1/themes/chuteam/access) ;
 // - dev  : frontend/public/themes/chuteam/, ignoré par Git et par Docker.
+//
+// Écran en PORTRAIT (M1–M3, 03/12/2026) : rognée en plein cadre, la vidéo 16:9 ne montrerait
+// presque plus personne. Elle s'affiche alors ENTIÈRE, en bandeau au milieu de l'écran, sur un
+// fond qui reprend l'affiche très floutée (le titre et le menu vont dans le flou du haut). Tout passe par le CSS (orientation) : tourner
+// l'écran pendant la lecture ne relance rien, seul le cadrage change.
 
 import { useEffect, useRef, useState } from 'react'
 import { hasPlayedThisTab, markPlayedThisTab } from '../theme/playOnce'
@@ -49,20 +54,36 @@ function ChuTeamHero() {
 
   if (mode === 'none') return null
 
+  // Fond flouté (visible en portrait seulement, cf. CSS) : l'AFFICHE, une image fixe — flouter
+  // la vidéo elle-même obligerait le téléphone à la décoder deux fois. Il apparaît en même
+  // temps que le visuel, pour ne pas trahir la fin avant le début.
+  const backdrop = (
+    <div
+      className={`${styles.backdrop} ${mode === 'poster' || playing ? styles.shown : ''}`}
+      style={{ backgroundImage: `url(${BASE}poster.webp)` }}
+      aria-hidden="true"
+    />
+  )
+
   if (mode === 'poster') {
     // Affiche refusée ou absente (401/403/404) : on n'affiche rien, le menu reste utilisable.
     return (
-      <img
-        src={`${BASE}poster.webp`}
-        alt=""
-        className={`${styles.hero} ${styles.shown}`}
-        onError={() => setMode('none')}
-      />
+      <>
+        {backdrop}
+        <img
+          src={`${BASE}poster.webp`}
+          alt=""
+          className={`${styles.hero} ${styles.shown}`}
+          onError={() => setMode('none')}
+        />
+      </>
     )
   }
 
   return (
-    <video
+    <>
+      {backdrop}
+      <video
       ref={videoRef}
       className={`${styles.hero} ${playing ? styles.shown : ''}`}
       // muted : condition de toute lecture automatique (le fichier n'a pas de son de toute façon).
@@ -81,7 +102,8 @@ function ChuTeamHero() {
       <source src={`${BASE}hero.webm`} type="video/webm" />
       {/* Si la dernière source échoue (refus, absente…), aucune n'est lisible : l'affiche. */}
       <source src={`${BASE}hero.mp4`} type="video/mp4" onError={() => setMode('poster')} />
-    </video>
+      </video>
+    </>
   )
 }
 
