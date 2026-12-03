@@ -11,12 +11,14 @@ import { lazy, Suspense } from 'react'
 import { useAuth } from '../auth/AuthContext'
 
 const FamilyHero = lazy(() => import('./FamilyHero.jsx'))
+const ChuTeamHero = lazy(() => import('./ChuTeamHero.jsx'))
 const KitchenSketch = lazy(() => import('./KitchenSketch.jsx'))
 
-// Thème → hero. Un thème absent de la table (chuteam en attendant sa vidéo, neutre)
-// retombe sur le croquis. Ajouter la vidéo ChuTeam = une ligne ici.
+// Thème → hero. Un thème absent de la table (neutre, futur groupe sans visuel) retombe
+// sur le croquis. Ajouter le hero d'un nouveau groupe = une ligne ici.
 const HEROES = {
   famille: FamilyHero,
+  chuteam: ChuTeamHero,
 }
 
 function HomeHero() {
