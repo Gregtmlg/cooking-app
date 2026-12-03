@@ -12,6 +12,7 @@
 // - dev  : frontend/public/themes/famille/, ignoré par Git et par Docker.
 
 import { useEffect, useState } from 'react'
+import { hasPlayedThisTab, markPlayedThisTab } from '../theme/playOnce'
 import styles from './FamilyHero.module.css'
 
 const IMAGE_URL = '/themes/famille/hero.webp'
@@ -20,26 +21,8 @@ const IMAGE_URL = '/themes/famille/hero.webp'
 const WIDTH = 2360
 const HEIGHT = 1640
 
-// « Une fois par onglet » (D3) : sessionStorage appartient à l'onglet et s'efface à sa fermeture.
+// « Une fois par onglet » (D3) : règle partagée avec les autres heros (theme/playOnce.js).
 const PLAYED_KEY = 'cooking:hero-famille-played'
-
-// Certains navigateurs refusent l'accès au stockage (Safari privé, réglages stricts) :
-// dans ce cas on rejoue l'animation plutôt que de planter.
-function alreadyPlayed() {
-  try {
-    return window.sessionStorage.getItem(PLAYED_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-function markPlayed() {
-  try {
-    window.sessionStorage.setItem(PLAYED_KEY, '1')
-  } catch {
-    // stockage indisponible : l'animation sera rejouée, sans gravité
-  }
-}
 
 // Le tracé de la gomme : des passes en DIAGONALE (du bas-gauche vers le haut-droit),
 // ondulées et légèrement irrégulières, parcourues en serpentin du coin haut-gauche vers
@@ -135,7 +118,7 @@ function FamilyHero() {
   const [status, setStatus] = useState('loading')
   // Figé au montage : si le drapeau s'écrit pendant que la page est affichée,
   // l'image ne doit pas « sauter » à un autre état.
-  const [shouldAnimate] = useState(() => !alreadyPlayed())
+  const [shouldAnimate] = useState(() => !hasPlayedThisTab(PLAYED_KEY))
 
   // Attendre l'image SANS bloquer le rendu (Q4) : on la fait charger par le navigateur,
   // puis on écoute la réponse. ⚠️ React ne relaie pas l'événement `load` d'une balise
@@ -178,7 +161,7 @@ function FamilyHero() {
             pathLength="1"
             className={`${styles.gomme} ${shouldAnimate ? styles.playing : ''}`}
             // Drapeau écrit à la FIN (Q5) : quitter l'accueil avant la fin = animation rejouée.
-            onAnimationEnd={markPlayed}
+            onAnimationEnd={() => markPlayedThisTab(PLAYED_KEY)}
           />
         </mask>
       </defs>
