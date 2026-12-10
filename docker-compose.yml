@@ -34,6 +34,10 @@ services:
     # jamais les modifier.
     volumes:
       - /srv/data/cooking/themes:/usr/share/nginx/themes:ro
+      # Images de recettes (T4d) : écrites par le backend (/app/data/media/recipes), lues ici.
+      # SEULEMENT recipes/ : les photos de profil (profiles/) ne doivent jamais être visibles
+      # de Nginx — elles ne se lisent que par l'API, après contrôle du groupe.
+      - /srv/data/cooking/media/recipes:/usr/share/nginx/media/recipes:ro
     depends_on:
       - backend
     restart: unless-stopped

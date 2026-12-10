@@ -133,6 +133,18 @@ def media_path(kind: MediaKind, token: str, variant: Variant = Variant.FULL) -> 
     return Path(settings.media_dir) / kind / f"{token}{suffix}"
 
 
+def public_url(kind: MediaKind, token: str, variant: Variant = Variant.FULL) -> str:
+    """Adresse sous laquelle Nginx sert le fichier (`/media/recipes/<jeton>.webp`).
+
+    SEULES les images de recettes ont une adresse publique (décisions du 26/10 et M1) :
+    une photo de profil ne se lit que par l'API, après contrôle du groupe (J3). Demander
+    l'adresse publique d'une photo de profil est donc une erreur de programmation.
+    """
+    if kind is not MediaKind.RECIPE:
+        raise ValueError("Seules les images de recettes ont une adresse publique.")
+    return f"/media/{kind}/{media_path(kind, token, variant).name}"
+
+
 def _new_token() -> str:
     return secrets.token_urlsafe(_TOKEN_BYTES)
 
