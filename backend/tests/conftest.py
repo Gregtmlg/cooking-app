@@ -77,6 +77,18 @@ def reset_rate_limiter():
     rate_limit._attempts.clear()
 
 
+@pytest.fixture(autouse=True)
+def media_dir(tmp_path, monkeypatch):
+    """Dossier des médias de CHAQUE test : un dossier temporaire, vide, propre au test.
+
+    autouse = garantie structurelle : aucun test, présent ou futur, ne peut écrire dans le
+    vrai dossier `backend/data/media` (même s'il oublie de demander cette fixture).
+    """
+    path = tmp_path / "media"
+    monkeypatch.setattr(settings, "media_dir", path)
+    return path
+
+
 @pytest.fixture
 def auth_session(db_session, account):
     from app.models.session import AuthSession

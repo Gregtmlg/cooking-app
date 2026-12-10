@@ -32,3 +32,7 @@ Thumbs.db
 # Visuels d'accueil par thème (D6) : jamais dans le dépôt public.
 # En dev : frontend/public/themes/ ; en prod : /srv/data/cooking/themes/ sur le serveur.
 frontend/public/themes/
+
+# Médias envoyés (T4d) : données de l'installation, jamais dans le dépôt.
+# En dev : backend/data/media/ ; en prod : /srv/data/cooking/media/ sur le serveur.
+backend/data/
