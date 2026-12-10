@@ -7,8 +7,9 @@ que la CLI) → journalise un événement `admin.*` signé par l'admin (`actor_*
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import AdminAccount, CurrentProfile, DbSession, require_admin
@@ -27,7 +28,13 @@ from app.schemas.admin import (
     PurgeConfirm,
     PurgeRead,
 )
-from app.services import account_service, group_service, recipe_service
+from app.services import (
+    account_service,
+    group_service,
+    media_service,
+    profile_service,
+    recipe_service,
+)
 from app.services.account_service import (
     AccountNotFound,
     AccountServiceError,
@@ -45,6 +52,7 @@ from app.services.account_service import (
 )
 from app.services.group_service import AlreadyInGroup, GroupNotFound, GroupServiceError, NotInGroup
 from app.services.inventory_service import account_entry, get_inventory, profile_entry
+from app.services.media_service import ImageTooLarge, MediaError, UnsupportedImage
 from app.services.recipe_service import NewOwnerNotFound, RecipeServiceError
 from app.services.system_service import SystemAccountProtected
 
@@ -72,6 +80,8 @@ _HTTP_STATUS: dict[type[Exception], int] = {
     InvalidProfileName: status.HTTP_422_UNPROCESSABLE_CONTENT,
     GroupNotFound: status.HTTP_422_UNPROCESSABLE_CONTENT,  # groupe nommé dans le CORPS
     NewOwnerNotFound: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ImageTooLarge: status.HTTP_413_CONTENT_TOO_LARGE,  # photo de profil (T4d J3)
+    UnsupportedImage: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 
 
@@ -80,6 +90,7 @@ _DOMAIN_ERRORS = (
     GroupServiceError,
     RecipeServiceError,
     SystemAccountProtected,
+    MediaError,
 )
 
 
@@ -371,3 +382,40 @@ def purge_account(account_id: int, payload: PurgeConfirm, db: DbSession, admin: 
             recipes_reassigned=result.recipes_reassigned,
         )
         return result
+
+
+# --- Photo de profil (T4d J3) : modération par l'admin (P2 : « tous pouvoirs »). -----------------
+# Même service que « ma photo » (principe 1). Refus (Système, image refusée, profil inconnu)
+# journalisés par `_audited` en `admin.action_refused`, comme toute action admin.
+# ⚠️ Routes en `def`, jamais en `async def` (traitement d'image : cf. recipes.py).
+
+
+@router.put("/profiles/{profile_id}/photo", response_model=ProfileEntryRead)
+def set_profile_photo(
+    profile_id: int,
+    db: DbSession,
+    admin: AdminAccount,
+    file: Annotated[UploadFile, File(description="Image JPEG, PNG, WebP ou HEIC (25 Mo au plus)")],
+):
+    data = file.file.read(media_service.MAX_UPLOAD_BYTES + 1)  # lecture bornée
+    with _audited("profile_photo_set", admin, target_profile_id=profile_id, size=len(data)):
+        profile = _profile_or_404(db, profile_id)
+        try:
+            profile_service.set_profile_photo(db, profile, data)
+        except _DOMAIN_ERRORS as e:
+            raise _http_error(e) from None
+        _audit("admin.profile_photo_set", admin, target_profile_id=profile.id, size=len(data))
+        return profile_entry(profile)
+
+
+@router.delete("/profiles/{profile_id}/photo", response_model=ProfileEntryRead)
+def remove_profile_photo(profile_id: int, db: DbSession, admin: AdminAccount):
+    with _audited("profile_photo_removed", admin, target_profile_id=profile_id):
+        profile = _profile_or_404(db, profile_id)
+        try:
+            removed = profile_service.remove_profile_photo(db, profile)
+        except _DOMAIN_ERRORS as e:
+            raise _http_error(e) from None
+        if removed:  # rien à journaliser s'il n'y avait pas de photo
+            _audit("admin.profile_photo_removed", admin, target_profile_id=profile.id)
+        return profile_entry(profile)

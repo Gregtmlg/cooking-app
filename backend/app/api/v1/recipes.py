@@ -7,8 +7,14 @@ from app.api.deps import CurrentProfile, DbSession, get_current_profile, require
 from app.models.profile import Profile
 from app.models.recipe import Recipe
 from app.schemas.group import GroupRead
-from app.schemas.recipe import RecipeCreate, RecipeImageRead, RecipeRead, RecipeUpdate
-from app.services import media_service, recipe_service
+from app.schemas.recipe import (
+    AuthorRead,
+    RecipeCreate,
+    RecipeImageRead,
+    RecipeRead,
+    RecipeUpdate,
+)
+from app.services import media_service, profile_service, recipe_service
 from app.services.group_service import GroupNotFound
 from app.services.media_service import ImageTooLarge, MediaKind, UnsupportedImage, Variant
 from app.services.recipe_service import AudienceForbidden, RecipeEditForbidden
@@ -22,8 +28,19 @@ router = APIRouter(
 )
 
 
+def _author(owner: Profile | None, viewer: Profile) -> AuthorRead | None:
+    """Fiche de l'auteur : nom toujours, photo seulement si `can_see_photo` (règle unique)."""
+    if owner is None:
+        return None
+    author = AuthorRead(id=owner.id, display_name=owner.display_name)
+    if owner.photo_token and profile_service.can_see_photo(viewer, owner):
+        author.photo_url = profile_service.photo_url(owner)
+        author.thumbnail_url = profile_service.photo_url(owner, Variant.THUMB)
+    return author
+
+
 def _to_read(recipe: Recipe, profile: Profile) -> RecipeRead:
-    """Sérialise une recette ET y ajoute les droits du profil courant."""
+    """Sérialise une recette ET y ajoute ce que le profil courant a le droit d'en savoir."""
 
     read = RecipeRead.model_validate(recipe)
     read.can_edit = recipe_service.can_edit(profile, recipe)
@@ -34,6 +51,7 @@ def _to_read(recipe: Recipe, profile: Profile) -> RecipeRead:
                 MediaKind.RECIPE, recipe.image_token, Variant.THUMB
             ),
         )
+    read.author = _author(recipe.owner, profile)
     return read
 
 

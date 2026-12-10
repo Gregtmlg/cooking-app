@@ -27,6 +27,7 @@ qui pointe vers un fichier absent.
 """
 
 import io
+import logging
 import os
 import re
 import secrets
@@ -39,6 +40,8 @@ import pi_heif
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 # HEIC / HEIF (photos d'iPhone) : pi-heif ajoute à Pillow un DÉCODEUR seulement (licence plus
 # permissive que pillow-heif, qui embarque aussi un encodeur). On n'écrit jamais de HEIC.
@@ -298,3 +301,15 @@ def delete_image(kind: MediaKind, token: str) -> None:
     """Supprime toutes les déclinaisons d'un jeton. Sans erreur si elles n'existent plus."""
     for variant in Variant:
         media_path(kind, token, variant).unlink(missing_ok=True)
+
+
+def discard_image(kind: MediaKind, token: str) -> None:
+    """Supprime les fichiers d'une image dont la base ne parle PLUS (après un commit).
+
+    Un échec ici ne doit pas faire échouer la requête : la base est déjà dans le bon état,
+    il ne reste qu'un fichier orphelin. On le signale dans le journal, sans plus.
+    """
+    try:
+        delete_image(kind, token)
+    except OSError:
+        logger.warning("media.cleanup_failed", extra={"kind": str(kind), "token": token})

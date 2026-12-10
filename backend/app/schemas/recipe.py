@@ -61,6 +61,19 @@ class RecipeImageRead(BaseModel):
     thumbnail_url: str
 
 
+class AuthorRead(BaseModel):
+    """Auteur d'une recette, tel que CE spectateur a le droit de le voir (T4d J3).
+
+    Le nom est toujours là ; les adresses de photo valent None si l'auteur n'a pas de
+    photo OU si le spectateur ne partage aucun groupe avec lui. Décidé par le serveur.
+    """
+
+    id: int
+    display_name: str
+    photo_url: str | None = None
+    thumbnail_url: str | None = None
+
+
 class RecipeRead(RecipeBase):
     id: int
     created_at: datetime
@@ -72,5 +85,6 @@ class RecipeRead(RecipeBase):
     audience: list[GroupRead]
     can_edit: bool = False  # champ calculé, pas en bdd : par défaut à False
     image: RecipeImageRead | None = None  # calculé depuis image_token (cf. _to_read)
+    author: AuthorRead | None = None  # calculé pour le spectateur (cf. _to_read)
 
     model_config = {"from_attributes": True}
