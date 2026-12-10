@@ -1,5 +1,3 @@
-import logging
-
 from sqlalchemy import Select, delete, or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -12,8 +10,6 @@ from app.schemas.recipe import RecipeCreate, RecipeUpdate
 from app.services import media_service
 from app.services.group_service import get_group_by_slug
 from app.services.media_service import MediaKind
-
-logger = logging.getLogger(__name__)
 
 
 class RecipeServiceError(Exception):
@@ -141,8 +137,17 @@ def get_recipes(db: Session, profile: Profile, skip: int = 0, limit: int = 100) 
     Les paramètres skip et limit permettent de contrôler le nombre de recettes
     retournées et à partir de quel index commencer la récupération.
     Par défaut, il retourne les 100 premières recettes.
+
+    Auteurs et groupes des auteurs chargés d'avance (`selectinload`), pour la fiche
+    « auteur » de chaque recette (T4d J3) : deux requêtes en tout, pas une par recette.
     """
-    return list(db.scalars(visible_recipes(profile).offset(skip).limit(limit)))
+    query = (
+        visible_recipes(profile)
+        .options(selectinload(Recipe.owner).selectinload(Profile.groups))
+        .offset(skip)
+        .limit(limit)
+    )
+    return list(db.scalars(query))
 
 
 def create_recipe(db: Session, profile: Profile, recipe_in: RecipeCreate) -> Recipe:
@@ -263,15 +268,7 @@ def delete_recipe(db: Session, profile: Profile, recipe_id: int) -> Recipe | Non
 
 
 def _discard_image(token: str) -> None:
-    """Supprime les fichiers d'une image dont la base ne parle plus.
-
-    Un échec ici ne doit PAS faire échouer la requête : la base est déjà dans le bon état,
-    il ne reste qu'un fichier orphelin. On le signale dans le journal, sans plus.
-    """
-    try:
-        media_service.delete_image(MediaKind.RECIPE, token)
-    except OSError:
-        logger.warning("media.cleanup_failed", extra={"kind": "recipes", "token": token})
+    media_service.discard_image(MediaKind.RECIPE, token)
 
 
 def set_recipe_image(db: Session, profile: Profile, recipe_id: int, data: bytes) -> Recipe | None:

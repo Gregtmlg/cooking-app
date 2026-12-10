@@ -21,6 +21,7 @@ class Profile(Base):
         Integer, ForeignKey("accounts.id"), nullable=False, index=True
     )
     display_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    # ⚠️ Jamais utilisée (dette notée le 09/12/2026) : la photo passe par `photo_token`.
     avatar_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
     pin_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -37,6 +38,9 @@ class Profile(Base):
     # Désactivation (J5a) : NULL = profil actif ; une date = désactivé depuis.
     # Réversible (réactivation = remettre NULL). Les recettes du profil restent.
     deactivated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Photo de profil (T4d J3) : seul le JETON est en base, le fichier vit dans le volume
+    # (media/profiles/, jamais servi par Nginx). NULL = pas de photo.
+    photo_token: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     @hybrid_property
     def is_active(self) -> bool:

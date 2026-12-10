@@ -9,7 +9,9 @@ from app.core.security import hash_password, needs_rehash, verify_dummy, verify_
 from app.models.account import Account
 from app.models.profile import Profile
 from app.models.recipe import Recipe
+from app.services import media_service
 from app.services.group_service import get_group_by_slug
+from app.services.media_service import MediaKind
 from app.services.session_service import delete_account_session, delete_profile_sessions
 from app.services.system_service import ensure_not_system, get_system_profile
 
@@ -345,6 +347,17 @@ def _purge(db: Session, account: Account, targets: list[Profile]) -> PurgeResult
     return PurgeResult(account.id, ids, account_deleted, reassigned)
 
 
+def _photo_tokens(profiles: list[Profile]) -> list[str]:
+    """Jetons des photos à supprimer, relevés AVANT que les profils disparaissent."""
+    return [p.photo_token for p in profiles if p.photo_token]
+
+
+def _discard_photos(tokens: list[str]) -> None:
+    """La purge emporte la photo (la désactivation, elle, la garde : elle est réversible)."""
+    for token in tokens:
+        media_service.discard_image(MediaKind.PROFILE, token)
+
+
 def purge_profile(db: Session, profile: Profile, confirm: str) -> PurgeResult:
     """Purge un profil désactivé. `confirm` doit être son nom affiché, retapé exactement."""
     account = profile.account
@@ -355,8 +368,10 @@ def purge_profile(db: Session, profile: Profile, confirm: str) -> PurgeResult:
         )
     if confirm.strip() != profile.display_name:
         raise PurgeConfirmationMismatch("Confirmation invalide : retapez le nom exact du profil.")
+    photos = _photo_tokens([profile])
     result = _purge(db, account, [profile])
     db.commit()
+    _discard_photos(photos)  # APRÈS le commit (cf. media_service)
     return result
 
 
@@ -369,6 +384,8 @@ def purge_account(db: Session, account: Account, confirm: str) -> PurgeResult:
         )
     if clean_username(confirm) != account.username:
         raise PurgeConfirmationMismatch("Confirmation invalide : retapez l'identifiant exact.")
+    photos = _photo_tokens(account.profiles)
     result = _purge(db, account, list(account.profiles))
     db.commit()
+    _discard_photos(photos)  # APRÈS le commit (cf. media_service)
     return result

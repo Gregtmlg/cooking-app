@@ -9,6 +9,7 @@ class ProfileEntryRead(BaseModel):
     groups: list[str]
     theme: str | None
     deactivated_at: datetime | None
+    photo_url: str | None
 
     model_config = {"from_attributes": True}
 
