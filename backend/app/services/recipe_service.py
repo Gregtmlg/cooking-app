@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy import Select, delete, or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -7,7 +9,11 @@ from app.models.profile import Profile
 from app.models.recipe import Recipe
 from app.models.recipe_ingredient import RecipeIngredient
 from app.schemas.recipe import RecipeCreate, RecipeUpdate
+from app.services import media_service
 from app.services.group_service import get_group_by_slug
+from app.services.media_service import MediaKind
+
+logger = logging.getLogger(__name__)
 
 
 class RecipeServiceError(Exception):
@@ -174,14 +180,25 @@ def create_recipe(db: Session, profile: Profile, recipe_in: RecipeCreate) -> Rec
     return db_recipe
 
 
-def update_recipe(
-    db: Session, profile: Profile, recipe_id: int, recipe_in: RecipeUpdate
-) -> Recipe | None:
+def _editable_recipe(db: Session, profile: Profile, recipe_id: int) -> Recipe | None:
+    """La recette, si ce profil la VOIT (sinon None → 404) ET peut la modifier (sinon 403).
+
+    Toujours dans cet ordre : une recette invisible ne révèle même pas qu'elle existe.
+    """
     db_recipe = get_recipe(db, profile, recipe_id)
     if not db_recipe:
         return None  # invisible ou inexistante → 404 (on ne révèle rien)
     if not can_edit(profile, db_recipe):
         raise RecipeEditForbidden("Seul l'auteur de la recette peut la modifier.")
+    return db_recipe
+
+
+def update_recipe(
+    db: Session, profile: Profile, recipe_id: int, recipe_in: RecipeUpdate
+) -> Recipe | None:
+    db_recipe = _editable_recipe(db, profile, recipe_id)
+    if not db_recipe:
+        return None
 
     changes = recipe_in.model_dump(exclude_unset=True)
     # Audience résolue AVANT toute modification : un refus ne laisse rien à moitié fait.
@@ -223,16 +240,82 @@ def update_recipe(
 
 
 def delete_recipe(db: Session, profile: Profile, recipe_id: int) -> Recipe | None:
-    db_recipe = get_recipe(db, profile, recipe_id)
+    db_recipe = _editable_recipe(db, profile, recipe_id)
     if not db_recipe:
-        return None  # invisible ou inexistante → 404 (on ne révèle rien)
-    if not can_edit(profile, db_recipe):
-        raise RecipeEditForbidden("Seul l'auteur de la recette peut la modifier.")
+        return None
 
+    image_token = db_recipe.image_token
     db.execute(delete(RecipeIngredient).where(RecipeIngredient.recipe_id == recipe_id))
     db.delete(db_recipe)
     db.commit()
+    if image_token:  # APRÈS le commit : si la suppression avait échoué, l'image serait restée
+        _discard_image(image_token)
     return db_recipe
+
+
+# --- Image de couverture (T4d J2) -----------------------------------------------------------
+#
+# Fichiers et base ne partagent pas de transaction. Ordre (cf. media_service) :
+#   1. écrire les NOUVEAUX fichiers ;
+#   2. poser le jeton et commit — si le commit échoue, supprimer les nouveaux fichiers ;
+#   3. après un commit réussi seulement, supprimer l'ANCIENNE image.
+# Au pire, un fichier orphelin (invisible) ; jamais une recette qui pointe vers un fichier absent.
+
+
+def _discard_image(token: str) -> None:
+    """Supprime les fichiers d'une image dont la base ne parle plus.
+
+    Un échec ici ne doit PAS faire échouer la requête : la base est déjà dans le bon état,
+    il ne reste qu'un fichier orphelin. On le signale dans le journal, sans plus.
+    """
+    try:
+        media_service.delete_image(MediaKind.RECIPE, token)
+    except OSError:
+        logger.warning("media.cleanup_failed", extra={"kind": "recipes", "token": token})
+
+
+def set_recipe_image(db: Session, profile: Profile, recipe_id: int, data: bytes) -> Recipe | None:
+    """Ajoute ou remplace l'image de couverture. Propriétaire ou admin (règle `can_edit`).
+
+    Les droits sont vérifiés AVANT le traitement de l'image : un profil qui n'a pas le
+    droit ne coûte ni mémoire ni disque. Lève RecipeEditForbidden, ou les erreurs de
+    media_service (UnsupportedImage, ImageTooLarge) — dans ces cas, rien n'a changé.
+    """
+    db_recipe = _editable_recipe(db, profile, recipe_id)
+    if not db_recipe:
+        return None
+
+    new_token = media_service.save_image(MediaKind.RECIPE, data)  # étape 1
+    old_token = db_recipe.image_token
+    db_recipe.image_token = new_token
+    try:
+        db.commit()  # étape 2
+    except Exception:
+        db.rollback()
+        _discard_image(new_token)
+        raise
+    if old_token:
+        _discard_image(old_token)  # étape 3
+    db.refresh(db_recipe)
+    return db_recipe
+
+
+def remove_recipe_image(db: Session, profile: Profile, recipe_id: int) -> bool | None:
+    """Retire l'image de couverture. Propriétaire ou admin.
+
+    Renvoie None (recette invisible → 404), True (image retirée) ou False (il n'y en avait
+    pas : rien à faire, et ce n'est pas une erreur).
+    """
+    db_recipe = _editable_recipe(db, profile, recipe_id)
+    if not db_recipe:
+        return None
+    old_token = db_recipe.image_token
+    if old_token is None:
+        return False
+    db_recipe.image_token = None
+    db.commit()
+    _discard_image(old_token)
+    return True
 
 
 def get_or_create_ingredient(db: Session, ingredient_name: str) -> Ingredient:

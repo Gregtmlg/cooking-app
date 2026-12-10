@@ -54,6 +54,13 @@ class RecipeUpdate(RecipeBase):
         return self
 
 
+class RecipeImageRead(BaseModel):
+    """Adresses de l'image de couverture, fabriquées par le serveur (le front les affiche)."""
+
+    url: str
+    thumbnail_url: str
+
+
 class RecipeRead(RecipeBase):
     id: int
     created_at: datetime
@@ -64,5 +71,6 @@ class RecipeRead(RecipeBase):
     visible_to_all: bool
     audience: list[GroupRead]
     can_edit: bool = False  # champ calculé, pas en bdd : par défaut à False
+    image: RecipeImageRead | None = None  # calculé depuis image_token (cf. _to_read)
 
     model_config = {"from_attributes": True}

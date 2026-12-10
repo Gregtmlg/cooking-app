@@ -33,6 +33,9 @@ class Recipe(Base):
     visible_to_all: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False
     )
+    # Image de couverture (T4d) : seul le JETON est en base, le fichier vit dans le volume
+    # de données (media_service). NULL = pas d'image.
+    image_token: Mapped[str | None] = mapped_column(String(32), nullable=True)
     owner: Mapped["Profile | None"] = relationship("Profile")
     audience: Mapped[list["Group"]] = relationship("Group", secondary=recipe_audience)
     ingredients: Mapped[list["RecipeIngredient"]] = relationship(

@@ -8,3 +8,4 @@ typer==0.27.1
 argon2-cffi==25.1.0
 pillow==13.0.0
 pi-heif==1.4.0
+python-multipart==0.0.34
