@@ -62,6 +62,19 @@ def get_current_profile(auth_session: CurrentSession) -> Profile:
 CurrentProfile = Annotated[Profile, Depends(get_current_profile)]
 
 
+def get_optional_profile(auth_session: CurrentSession) -> Profile | None:
+    """Le profil choisi S'IL Y EN A UN (T4d J4b) — jamais de 403 PROFILE_REQUIRED.
+
+    Pour les rares lectures utiles AVANT le choix du profil : les photos de l'écran
+    « Qui cuisine ? ». La session reste exigée (401 sinon) ; c'est la route qui décide
+    quoi faire d'un `None`.
+    """
+    return auth_session.profile
+
+
+OptionalProfile = Annotated[Profile | None, Depends(get_optional_profile)]
+
+
 def require_password_changed(account: CurrentAccount) -> Account:
     if account.must_change_password:
         raise HTTPException(

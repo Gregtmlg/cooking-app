@@ -1,13 +1,18 @@
-"""Photo de profil (T4d J3) : la règle de visibilité, les écritures, la lecture contrôlée,
-la fiche « auteur » des recettes, l'admin et le nettoyage.
+"""Photo de profil (T4d J3, élargie au J4b) : la règle de visibilité, les écritures, la lecture
+contrôlée, la fiche « auteur » des recettes, l'admin et le nettoyage.
 
 Le monde `world` : « fam » (Famille), « chu » (ChuTeam), « multi » (les deux), « lambda » et
 « auteur » (sans groupe), « admin ». Une photo de « fam » ne doit sortir que vers fam, multi
 et l'admin.
+
+Le compte partagé `duo` (J4b, Q4) : « anne » (sans groupe) et « bruno » (ChuTeam) sur le MÊME
+compte. Ils voient leurs photos l'un l'autre sans groupe commun ; « chu » voit bruno (ChuTeam),
+jamais anne.
 """
 
 import inspect
 import io
+import re
 
 import pytest
 from PIL import Image
@@ -46,6 +51,28 @@ def _events(app_logs, name):
     return [r for r in app_logs.records if r.getMessage() == name]
 
 
+def _assert_photo_url(url, profile_id, thumb=False):
+    """Adresse contrôlée : l'id du profil, la variante, et `?v=` (empreinte de la photo)."""
+    path = f"/api/v1/profiles/{profile_id}/photo" + ("/thumb" if thumb else "")
+    assert re.fullmatch(re.escape(path) + r"\?v=[0-9a-f]{8}", url), url
+
+
+@pytest.fixture
+def duo(db_session, world):
+    """Un compte partagé par deux personnes (Q4) : anne sans groupe, bruno dans ChuTeam."""
+    account = account_service.create_account(
+        db_session, username="duo", password="motdepasse123", display_name="anne"
+    )
+    account.must_change_password = False  # invariant : multi-profils = mot de passe définitif
+    db_session.commit()
+    account_service.add_profile(
+        db_session, username="duo", display_name="bruno", group_slug="chuteam"
+    )
+    db_session.refresh(account)
+    anne, bruno = sorted(account.profiles, key=lambda p: p.id)
+    return {"anne": anne, "bruno": bruno}
+
+
 # --- La règle unique ------------------------------------------------------------------------
 
 
@@ -64,13 +91,57 @@ def _events(app_logs, name):
     ],
 )
 def test_can_see_photo(world, viewer, target, allowed):
-    assert profile_service.can_see_photo(world[viewer], world[target]) is allowed
+    viewer = world[viewer]
+    assert profile_service.can_see_photo(viewer.account, viewer, world[target]) is allowed
+
+
+@pytest.mark.parametrize(
+    ("viewer", "target", "allowed"),
+    [
+        ("anne", "bruno", True),  # même compte, aucun groupe commun (Q4)
+        ("bruno", "anne", True),
+        ("chu", "bruno", True),  # ChuTeam en commun
+        ("chu", "anne", False),  # anne n'a pas de groupe : le compte ne s'étend pas aux autres
+        ("anne", "chu", False),  # ni dans l'autre sens
+    ],
+)
+def test_same_account_sees_each_other(world, duo, viewer, target, allowed):
+    profiles = {**world, **duo}
+    viewer = profiles[viewer]
+    assert profile_service.can_see_photo(viewer.account, viewer, profiles[target]) is allowed
+
+
+@pytest.mark.parametrize(
+    ("account_of", "target", "allowed"),
+    [
+        ("anne", "anne", True),  # ses propres profils : oui
+        ("anne", "bruno", True),
+        ("admin", "fam", True),  # l'admin : oui, même sans profil choisi
+        ("multi", "fam", False),  # groupe commun… mais aucun profil choisi pour le prouver
+    ],
+)
+def test_without_a_chosen_profile_only_account_rules_apply(world, duo, account_of, target, allowed):
+    profiles = {**world, **duo}
+    account = profiles[account_of].account
+    assert profile_service.can_see_photo(account, None, profiles[target]) is allowed
 
 
 def test_deactivated_profile_keeps_a_visible_photo(db_session, world):
     # P1 : la désactivation est réversible et garde tout, photo comprise.
     account_service.deactivate_profile(db_session, world["fam"])
-    assert profile_service.can_see_photo(world["multi"], world["fam"])
+    multi = world["multi"]
+    assert profile_service.can_see_photo(multi.account, multi, world["fam"])
+
+
+def test_photo_url_changes_with_the_photo(db_session, world):
+    fam = world["fam"]
+    assert profile_service.photo_url(fam) is None  # pas de photo, pas d'adresse
+    first = profile_service.photo_url(profile_service.set_profile_photo(db_session, fam, _jpeg()))
+    second = profile_service.photo_url(profile_service.set_profile_photo(db_session, fam, _jpeg()))
+    _assert_photo_url(first, fam.id)
+    _assert_photo_url(second, fam.id)
+    assert first != second  # nouvelle photo → nouvelle adresse → le navigateur recharge
+    assert fam.photo_token not in second  # une empreinte, jamais le jeton
 
 
 # --- Écritures (service) -------------------------------------------------------------------------
@@ -144,13 +215,12 @@ def test_my_photo_then_read_it(client, db_session, world, app_logs):
     response = client.put("/api/v1/profiles/me/photo", files={"file": ("moi.jpg", _jpeg())})
     assert response.status_code == 200
     fam_id = world["fam"].id
-    assert response.json() == {
-        "photo_url": f"/api/v1/profiles/{fam_id}/photo",
-        "thumbnail_url": f"/api/v1/profiles/{fam_id}/photo/thumb",
-    }
+    body = response.json()
+    _assert_photo_url(body["photo_url"], fam_id)
+    _assert_photo_url(body["thumbnail_url"], fam_id, thumb=True)
     assert len(_events(app_logs, "profile.photo_set")) == 1
 
-    full = client.get(f"/api/v1/profiles/{fam_id}/photo")
+    full = client.get(body["photo_url"])  # l'adresse reçue, `?v=` compris, fonctionne
     assert full.status_code == 200
     assert full.headers["content-type"] == "image/webp"
     assert full.headers["cache-control"] == "no-store"
@@ -184,6 +254,53 @@ def test_refusal_looks_exactly_like_absence(client, db_session, world, viewer, a
 def test_anonymous_cannot_read_a_photo(client, db_session, world):
     profile_service.set_profile_photo(db_session, world["fam"], _jpeg())
     assert client.get(f"/api/v1/profiles/{world['fam'].id}/photo").status_code == 401
+
+
+def test_photos_readable_before_choosing_a_profile(client, db_session, world, duo):
+    """Écran « Qui cuisine ? » : session ouverte, AUCUN profil choisi (compte multi-profils)."""
+    for name in ("anne", "bruno"):
+        profile_service.set_profile_photo(db_session, duo[name], _jpeg())
+    profile_service.set_profile_photo(db_session, world["chu"], _jpeg())
+    _login(client, db_session, duo["anne"])  # deux profils actifs : pas d'auto-sélection
+
+    for name in ("anne", "bruno"):
+        assert client.get(f"/api/v1/profiles/{duo[name].id}/photo/thumb").status_code == 200
+    # Hors du compte : refusé, même si bruno partage ChuTeam avec chu (aucun profil choisi).
+    assert client.get(f"/api/v1/profiles/{world['chu'].id}/photo").status_code == 404
+
+
+def test_my_photo_still_requires_a_chosen_profile(client, db_session, duo, media_dir):
+    _login(client, db_session, duo["anne"])  # aucun profil choisi
+    response = client.put("/api/v1/profiles/me/photo", files={"file": ("moi.jpg", _jpeg())})
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == "PROFILE_REQUIRED"
+    assert client.delete("/api/v1/profiles/me/photo").status_code == 403
+    assert _files(media_dir) == []
+
+
+def test_same_account_reads_after_choosing_a_profile(client, db_session, world, duo):
+    profile_service.set_profile_photo(db_session, duo["bruno"], _jpeg())
+    _login(client, db_session, duo["anne"])
+    client.post("/api/v1/auth/select-profile", json={"profile_id": duo["anne"].id})
+    assert client.get(f"/api/v1/profiles/{duo['bruno'].id}/photo").status_code == 200
+
+
+# --- Les profils vus par leur compte (sélection, session) : photo_url remplace avatar_url (Q3) --
+
+
+def test_profile_list_and_session_carry_photo_addresses(client, db_session, duo):
+    profile_service.set_profile_photo(db_session, duo["bruno"], _jpeg())
+    _login(client, db_session, duo["anne"])
+
+    listed = {p["display_name"]: p for p in client.get("/api/v1/auth/profiles").json()}
+    assert set(listed["anne"]) == {"id", "display_name", "photo_url", "thumbnail_url"}
+    assert listed["anne"]["photo_url"] is None  # pas de photo → l'initiale, côté front
+    _assert_photo_url(listed["bruno"]["photo_url"], duo["bruno"].id)
+    _assert_photo_url(listed["bruno"]["thumbnail_url"], duo["bruno"].id, thumb=True)
+
+    selected = client.post("/api/v1/auth/select-profile", json={"profile_id": duo["bruno"].id})
+    assert selected.json() == listed["bruno"]
+    assert client.get("/api/v1/auth/me").json()["profile"] == listed["bruno"]
 
 
 def test_my_photo_rejected(client, db_session, world, app_logs, media_dir):
@@ -232,11 +349,23 @@ def test_author_photo_only_for_those_allowed(
     assert author["id"] == fam_id
     assert author["display_name"] == world["fam"].display_name  # le nom : TOUJOURS
     if with_photo:
-        assert author["photo_url"] == f"/api/v1/profiles/{fam_id}/photo"
-        assert author["thumbnail_url"] == f"/api/v1/profiles/{fam_id}/photo/thumb"
+        _assert_photo_url(author["photo_url"], fam_id)
+        _assert_photo_url(author["thumbnail_url"], fam_id, thumb=True)
     else:
         assert author["photo_url"] is None
         assert author["thumbnail_url"] is None
+
+
+def test_author_photo_for_the_same_account(client, db_session, duo):
+    """Q4 côté fiche auteur : la même règle, donc le même élargissement."""
+    profile_service.set_profile_photo(db_session, duo["bruno"], _jpeg())
+    recipe = Recipe(title="Kouign", instructions="…", owner_id=duo["bruno"].id, visible_to_all=True)
+    db_session.add(recipe)
+    db_session.commit()
+    _login(client, db_session, duo["anne"])
+    client.post("/api/v1/auth/select-profile", json={"profile_id": duo["anne"].id})
+    author = client.get(f"/api/v1/recipes/{recipe.id}").json()["author"]
+    _assert_photo_url(author["photo_url"], duo["bruno"].id)  # anne n'a aucun groupe
 
 
 def test_author_without_photo(client, db_session, world):
@@ -292,19 +421,23 @@ def test_admin_sets_and_removes_a_photo(client, db_session, world, app_logs, med
         f"/api/v1/admin/profiles/{fam_id}/photo", files={"file": ("p.jpg", _jpeg())}
     )
     assert response.status_code == 200
-    assert response.json()["photo_url"] == f"/api/v1/profiles/{fam_id}/photo"
+    _assert_photo_url(response.json()["photo_url"], fam_id)
+    _assert_photo_url(response.json()["thumbnail_url"], fam_id, thumb=True)
     (audit,) = _events(app_logs, "admin.profile_photo_set")
     assert audit.target_profile_id == fam_id
     assert audit.actor_account_id == world["admin"].account_id
 
     inventory = client.get("/api/v1/admin/inventory").json()
-    photos = {p["id"]: p["photo_url"] for a in inventory["accounts"] for p in a["profiles"]}
-    assert photos[fam_id] == f"/api/v1/profiles/{fam_id}/photo"
-    assert photos[world["chu"].id] is None
+    entries = {p["id"]: p for a in inventory["accounts"] for p in a["profiles"]}
+    _assert_photo_url(entries[fam_id]["photo_url"], fam_id)
+    _assert_photo_url(entries[fam_id]["thumbnail_url"], fam_id, thumb=True)
+    assert entries[world["chu"].id]["photo_url"] is None
+    assert entries[world["chu"].id]["thumbnail_url"] is None
 
     response = client.delete(f"/api/v1/admin/profiles/{fam_id}/photo")
     assert response.status_code == 200
     assert response.json()["photo_url"] is None
+    assert response.json()["thumbnail_url"] is None
     assert len(_events(app_logs, "admin.profile_photo_removed")) == 1
     assert _files(media_dir) == []
 

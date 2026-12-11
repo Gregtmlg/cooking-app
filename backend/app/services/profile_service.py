@@ -1,3 +1,5 @@
+import hashlib
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -85,29 +87,52 @@ def find_profile(db: Session, username: str, display_name: str | None = None) ->
 
 # --- Photo de profil (T4d J3) ----------------------------------------------------------------
 #
-# Photo LIMITÉE AU PARTAGE DE GROUPE (décision du 26/10/2026) : elle ne se lit que par l'API,
-# après `can_see_photo`. Le dossier media/profiles/ n'est jamais monté dans Nginx.
+# Photo LIMITÉE AU PARTAGE DE GROUPE (décision du 26/10/2026), élargie au même compte (Q4 du
+# 11/12/2026) : elle ne se lit que par l'API, après `can_see_photo`. Le dossier
+# media/profiles/ n'est jamais monté dans Nginx.
 
 
-def can_see_photo(viewer: Profile, target: Profile) -> bool:
-    """RÈGLE UNIQUE : ce spectateur peut-il voir la photo de ce profil ?
+def can_see_photo(account: Account, viewer: Profile | None, target: Profile) -> bool:
+    """RÈGLE UNIQUE : ce compte (et son profil choisi, s'il y en a un) peut-il voir la photo
+    de ce profil ?
 
-    Oui s'il EST ce profil, s'il partage au moins un groupe avec lui, ou s'il est admin
-    (« tous pouvoirs », modération — P2 du 10/12/2026). Utilisée par la lecture de la photo
-    ET par la fiche « auteur » des recettes : jamais recopiée ailleurs (principe 8).
-    Un profil désactivé garde sa photo visible (P1) : la règle ne regarde pas `is_active`.
+    Oui, dans cet ordre :
+    1. le compte est admin (« tous pouvoirs », modération — P2 du 10/12/2026) ;
+    2. la cible est un profil du MÊME COMPTE (Q4 du 11/12/2026 : les personnes qui partagent
+       un compte se connaissent forcément ; « soi-même » est un cas particulier) ;
+    3. un profil est choisi ET il partage au moins un groupe avec la cible.
+    Sans profil choisi (écran « Qui cuisine ? »), seules les règles 1 et 2 s'appliquent.
+
+    Utilisée par la lecture de la photo ET par la fiche « auteur » des recettes : jamais
+    recopiée ailleurs (principe 8). Un profil désactivé garde sa photo visible (P1) : la
+    règle ne regarde pas `is_active`.
     """
-    if viewer.account.is_admin or viewer.id == target.id:
+    if account.is_admin or target.account_id == account.id:
         return True
+    if viewer is None:
+        return False
     viewer_groups = {group.id for group in viewer.groups}
     return any(group.id in viewer_groups for group in target.groups)
 
 
-def photo_url(target: Profile, variant: Variant = Variant.FULL) -> str:
-    """Adresse de lecture (par l'API, contrôlée). L'id suffit : la réponse n'est jamais
-    mise en cache (`no-store`), donc pas besoin d'un jeton pour changer d'adresse."""
+def photo_url(target: Profile, variant: Variant = Variant.FULL) -> str | None:
+    """Adresse de lecture (par l'API, contrôlée), ou None s'il n'y a pas de photo.
+
+    L'id désigne le profil ; `?v=` désigne LA photo : une empreinte courte du jeton, qui
+    change à chaque envoi. Sans elle, l'adresse resterait la même après un changement et
+    le navigateur garderait l'ancienne image à l'écran (React ne recharge pas un <img>
+    dont le `src` n'a pas changé). Une empreinte, pas le jeton : rien à apprendre ici.
+    """
+    if target.photo_token is None:
+        return None
     url = f"/api/v1/profiles/{target.id}/photo"
-    return url if variant is Variant.FULL else f"{url}/{variant}"
+    if variant is not Variant.FULL:
+        url = f"{url}/{variant}"
+    return f"{url}?v={_photo_version(target.photo_token)}"
+
+
+def _photo_version(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()[:8]
 
 
 def set_profile_photo(db: Session, profile: Profile, data: bytes) -> Profile:

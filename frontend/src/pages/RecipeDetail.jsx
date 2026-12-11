@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { generatePath, useParams, useNavigate, Link } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import { getRecipe, deleteRecipe } from '../api/recipes'
+import Avatar from '../components/Avatar'
 import { ROUTES } from '../routes'
 import styles from './RecipeDetail.module.css'
 
@@ -63,8 +64,27 @@ function RecipeDetail() {
         {recipe.image && (
           <img className={styles.image} src={recipe.image.url} alt={`Photo de la recette « ${recipe.title} »`} />
         )}
-        <h2 className={styles.title}>{recipe.title}</h2>
-        <p className={styles.description}>{recipe.description}</p>
+        <div className={styles.heading}>
+          <div>
+            <h2 className={styles.title}>{recipe.title}</h2>
+            <p className={styles.description}>{recipe.description}</p>
+          </div>
+          {/* L'auteur : avatar, le nom dessous (D3). Photo seulement si le serveur en donne
+              l'adresse (can_see_photo) ; sinon l'initiale. Le nom, lui, est toujours là. */}
+          {recipe.author && (
+            <p className={styles.author}>
+              <Avatar
+                name={recipe.author.display_name}
+                src={recipe.author.thumbnail_url}
+                size="md"
+              />
+              <span className={styles.authorName}>
+                <span className={styles.authorLabel}>Par </span>
+                {recipe.author.display_name}
+              </span>
+            </p>
+          )}
+        </div>
 
         <div className={styles.meta}>
           {recipe.prep_time && <span>Préparation : {recipe.prep_time} min</span>}
@@ -109,4 +129,4 @@ function RecipeDetail() {
   )
 }
 
-export default RecipeDetail
+export default RecipeDetail

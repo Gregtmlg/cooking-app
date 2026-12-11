@@ -49,18 +49,12 @@
   opacity: 0.6;
 }
 
+/* Taille, rond, photo ou initiale : <Avatar size="lg">. Ici, seulement le survol.
+   padding-box : sans lui, le fond de l'initiale déborde sous la bordure transparente et
+   dessine un anneau gris autour d'une photo. */
 .avatar {
-  width: 96px;
-  height: 96px;
-  border-radius: var(--radius-lg);
-  background-color: var(--color-mid);
-  color: var(--color-dark);
-  font-family: var(--font-serif);
-  font-size: 2.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   border: 2px solid transparent;
+  background-clip: padding-box;
   transition: border-color 0.2s, transform 0.2s;
 }
 
@@ -82,4 +76,4 @@
   color: var(--color-text-muted);
   text-decoration: underline;
   cursor: pointer;
-}
+}

@@ -6,7 +6,7 @@
 // Les corps envoyés ne contiennent QUE les champs attendus : extra="forbid" refuserait
 // tout champ en trop (422) — la confirmation du mot de passe ne part donc jamais.
 
-import api from './client'
+import api, { putFile } from './client'
 
 const ADMIN = '/api/v1/admin'
 
@@ -88,5 +88,17 @@ export async function reactivateProfile(profileId) {
 
 export async function purgeProfile(profileId, confirm) {
   const response = await api.post(`${ADMIN}/profiles/${profileId}/purge`, { confirm })
+  return response.data
+}
+
+// --- Photos de profil (T4d J4b) ------------------------------------------------------
+// Même service que « ma photo » côté serveur ; l'admin agit sur n'importe quel profil (P2).
+
+export async function setProfilePhoto(profileId, file, onProgress) {
+  return putFile(`${ADMIN}/profiles/${profileId}/photo`, file, onProgress)
+}
+
+export async function removeProfilePhoto(profileId) {
+  const response = await api.delete(`${ADMIN}/profiles/${profileId}/photo`)
   return response.data
 }

@@ -5,6 +5,9 @@ Le chemin de lecture OPPOSÉ à celui des images de recettes :
 - une photo de profil ne sort QUE d'ici, après la règle `can_see_photo`, et n'est jamais
   mise en cache (`no-store`). Le dossier media/profiles/ n'est pas monté dans Nginx.
 
+Le routeur exige une session et un mot de passe définitif, mais PAS de profil choisi (J4b) :
+l'écran « Qui cuisine ? » montre les photos AVANT ce choix. Seul « ma photo » l'exige.
+
 ⚠️ Routes en `def`, jamais en `async def` (traitement d'image : cf. recipes.py).
 """
 
@@ -15,7 +18,14 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app.api.deps import CurrentProfile, DbSession, get_current_profile, require_password_changed
+from app.api.deps import (
+    CurrentAccount,
+    CurrentProfile,
+    DbSession,
+    OptionalProfile,
+    require_password_changed,
+)
+from app.models.account import Account
 from app.models.profile import Profile
 from app.services import media_service, profile_service
 from app.services.media_service import ImageTooLarge, MediaKind, UnsupportedImage, Variant
@@ -25,7 +35,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(
     prefix="/profiles",
     tags=["profiles"],
-    dependencies=[Depends(require_password_changed), Depends(get_current_profile)],
+    dependencies=[Depends(require_password_changed)],
 )
 
 # La réponse dépend de QUI la demande : aucun cache, ni chez Cloudflare ni dans le navigateur.
@@ -45,6 +55,7 @@ class PhotoRead(BaseModel):
 
 # --- « Ma photo » : le profil SÉLECTIONNÉ (P3 : sur un compte partagé, quiconque a choisi ce
 # profil peut changer sa photo — la frontière de sécurité est le compte, pas le profil).
+# `CurrentProfile` dans la signature : sans profil choisi, 403 PROFILE_REQUIRED.
 # ⚠️ Déclarées AVANT "/{profile_id}/…" : « me » n'est pas un identifiant.
 
 
@@ -86,18 +97,26 @@ def remove_my_photo(db: DbSession, profile: CurrentProfile):
 
 
 # --- Lecture contrôlée -------------------------------------------------------------------------
+# `?v=…` dans l'adresse (cf. profile_service.photo_url) : FastAPI ignore ce paramètre, il ne
+# sert qu'à forcer le navigateur à recharger une photo qui a changé.
 
 
-def _photo_response(db, viewer: Profile, profile_id: int, variant: Variant) -> FileResponse:
+def _photo_response(
+    db, account: Account, viewer: Profile | None, profile_id: int, variant: Variant
+) -> FileResponse:
     target = db.get(Profile, profile_id)
     if target is None or target.photo_token is None:
         raise _not_found()
-    if not profile_service.can_see_photo(viewer, target):
+    if not profile_service.can_see_photo(account, viewer, target):
         # Le front ne demande jamais une photo dont il a reçu l'adresse `null` : ce cas
         # signale quelqu'un qui essaie des adresses à la main. Même 404 que l'absence.
         logger.warning(
             "profile.photo_forbidden",
-            extra={"profile_id": viewer.id, "target_profile_id": target.id},
+            extra={
+                "account_id": account.id,
+                "profile_id": viewer.id if viewer else None,
+                "target_profile_id": target.id,
+            },
         )
         raise _not_found()
     path = media_service.media_path(MediaKind.PROFILE, target.photo_token, variant)
@@ -107,10 +126,12 @@ def _photo_response(db, viewer: Profile, profile_id: int, variant: Variant) -> F
 
 
 @router.get("/{profile_id}/photo")
-def read_photo(db: DbSession, viewer: CurrentProfile, profile_id: int):
-    return _photo_response(db, viewer, profile_id, Variant.FULL)
+def read_photo(db: DbSession, account: CurrentAccount, viewer: OptionalProfile, profile_id: int):
+    return _photo_response(db, account, viewer, profile_id, Variant.FULL)
 
 
 @router.get("/{profile_id}/photo/thumb")
-def read_photo_thumb(db: DbSession, viewer: CurrentProfile, profile_id: int):
-    return _photo_response(db, viewer, profile_id, Variant.THUMB)
+def read_photo_thumb(
+    db: DbSession, account: CurrentAccount, viewer: OptionalProfile, profile_id: int
+):
+    return _photo_response(db, account, viewer, profile_id, Variant.THUMB)

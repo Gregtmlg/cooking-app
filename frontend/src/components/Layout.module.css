@@ -45,6 +45,20 @@
   gap: 0.5rem 1rem;
 }
 
+.profileLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem 0.15rem 0.15rem;
+  transition: background-color 0.2s;
+}
+
+.profileLink:hover,
+.profileLink:focus-visible {
+  background-color: rgb(255 255 255 / 0.12);
+}
+
 .profileName {
   color: var(--color-light);
   font-size: 0.95rem;

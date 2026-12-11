@@ -10,6 +10,7 @@ class ProfileEntryRead(BaseModel):
     theme: str | None
     deactivated_at: datetime | None
     photo_url: str | None
+    thumbnail_url: str | None
 
     model_config = {"from_attributes": True}
 

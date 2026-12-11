@@ -1,6 +1,6 @@
 // src/media/imageChoice.js
 // Ce que l'utilisateur a choisi dans <ImageField>, et son application au clic sur
-// « Enregistrer » (décision Q2 du 11/12/2026). Les pages n'appellent que saveImageChoice.
+// « Enregistrer » (décision Q2 du 11/12/2026). Les pages n'appellent que ces fonctions.
 
 import { removeRecipeImage, uploadRecipeImage } from '../api/recipes'
 import { prepareImage } from './prepareImage'
@@ -12,18 +12,32 @@ export function hasImageChange(choice) {
   return Boolean(choice.file) || choice.remove
 }
 
-// Applique le choix à une recette qui EXISTE déjà (créée ou modifiée juste avant).
+// Applique un choix, QUELLE QUE SOIT l'image (recette, ma photo, photo par l'admin) :
+// préparer (réduction dans le navigateur, Q1) → envoyer, ou retirer. `target` dit comment :
+//   { upload(file, onProgress), remove() }
 // onStep(texte, progression 0–1 ou null) informe la page de l'avancement.
-export async function saveImageChoice(recipeId, choice, onStep = () => {}) {
+export async function applyImageChoice(choice, target, onStep = () => {}) {
   if (choice.file) {
     onStep("Préparation de l'image…", null)
-    const file = await prepareImage(choice.file) // réduite dans le navigateur (Q1)
+    const file = await prepareImage(choice.file)
     onStep("Envoi de l'image…", 0)
-    return uploadRecipeImage(recipeId, file, (progress) => onStep("Envoi de l'image…", progress))
+    return target.upload(file, (progress) => onStep("Envoi de l'image…", progress))
   }
   if (choice.remove) {
     onStep("Retrait de l'image…", null)
-    await removeRecipeImage(recipeId)
+    await target.remove()
   }
   return null
+}
+
+// Image de couverture d'une recette qui EXISTE déjà (créée ou modifiée juste avant).
+export function saveImageChoice(recipeId, choice, onStep) {
+  return applyImageChoice(
+    choice,
+    {
+      upload: (file, onProgress) => uploadRecipeImage(recipeId, file, onProgress),
+      remove: () => removeRecipeImage(recipeId),
+    },
+    onStep,
+  )
 }

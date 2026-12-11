@@ -33,7 +33,7 @@ def _author(owner: Profile | None, viewer: Profile) -> AuthorRead | None:
     if owner is None:
         return None
     author = AuthorRead(id=owner.id, display_name=owner.display_name)
-    if owner.photo_token and profile_service.can_see_photo(viewer, owner):
+    if owner.photo_token and profile_service.can_see_photo(viewer.account, viewer, owner):
         author.photo_url = profile_service.photo_url(owner)
         author.thumbnail_url = profile_service.photo_url(owner, Variant.THUMB)
     return author

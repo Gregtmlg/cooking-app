@@ -327,3 +327,10 @@
   border-radius: var(--radius-sm);
   color: var(--color-dark);
 }
+
+/* Dialogue « Retirer la photo » (T4d J4b) : on montre la photo concernée avant de l'effacer. */
+.photoConfirm {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}

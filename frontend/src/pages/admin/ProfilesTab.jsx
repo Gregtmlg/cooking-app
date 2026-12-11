@@ -1,18 +1,28 @@
 // src/pages/admin/ProfilesTab.jsx
 // Tous les profils, à plat. Désactiver / réactiver / purger : seuls les profils portent
 // un état (J5a) — c'est aussi ici qu'on « réactive un compte » (décision E2).
+// Photos (T4d J4b) : l'admin voit toutes les photos (P2), les change et les retire.
 
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
+import Avatar from '../../components/Avatar'
 import { Badge, ProfileBadge } from './Badges'
 import { formatDate, groupNames } from './format'
-import { DeactivateProfileDialog, PurgeProfileDialog, ReactivateProfileDialog } from './ProfileDialogs'
+import {
+  DeactivateProfileDialog,
+  ProfilePhotoDialog,
+  PurgeProfileDialog,
+  ReactivateProfileDialog,
+  RemoveProfilePhotoDialog,
+} from './ProfileDialogs'
 import styles from './Admin.module.css'
 
 const DIALOGS = {
   deactivate: DeactivateProfileDialog,
   reactivate: ReactivateProfileDialog,
   purge: PurgeProfileDialog,
+  photo: ProfilePhotoDialog,
+  removePhoto: RemoveProfilePhotoDialog,
 }
 
 export default function ProfilesTab() {
@@ -32,6 +42,7 @@ export default function ProfilesTab() {
         <table className={styles.table}>
           <thead>
             <tr>
+              <th>Photo</th>
               <th>#</th>
               <th>Nom</th>
               <th>Compte</th>
@@ -44,6 +55,9 @@ export default function ProfilesTab() {
           <tbody>
             {rows.map(({ account, profile }) => (
               <tr key={profile.id} className={account.is_system ? styles.muted : undefined}>
+                <td>
+                  <Avatar name={profile.display_name} src={profile.thumbnail_url} size="sm" />
+                </td>
                 <td>{profile.id}</td>
                 <td>{profile.display_name}</td>
                 <td>
@@ -73,6 +87,14 @@ export default function ProfilesTab() {
                       ) : (
                         <button type="button" className={styles.actionButton} onClick={() => setDialog({ kind: 'deactivate', profile })}>
                           Désactiver
+                        </button>
+                      )}
+                      <button type="button" className={styles.actionButton} onClick={() => setDialog({ kind: 'photo', profile })}>
+                        {profile.photo_url ? 'Changer la photo' : 'Ajouter une photo'}
+                      </button>
+                      {profile.photo_url && (
+                        <button type="button" className={styles.dangerButton} onClick={() => setDialog({ kind: 'removePhoto', profile })}>
+                          Retirer la photo
                         </button>
                       )}
                     </span>

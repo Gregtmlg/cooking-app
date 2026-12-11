@@ -54,6 +54,20 @@ api.interceptors.response.use(
 )
 
 export default api
+
+// Envoi d'UN fichier (champ « file ») en « multipart » (FormData), avec suivi de l'envoi
+// (T4d). Axios pose lui-même l'en-tête Content-Type et sa frontière. onProgress(0–1) nourrit
+// la barre de progression. Partagé par l'image de recette et les photos de profil.
+export async function putFile(url, file, onProgress) {
+  const body = new FormData()
+  body.append('file', file)
+  const response = await api.put(url, body, {
+    onUploadProgress: (event) => {
+      if (onProgress && event.total) onProgress(event.loaded / event.total)
+    },
+  })
+  return response.data
+}
 // Message lisible pour l'utilisateur à partir d'une erreur Axios.
 // Le backend renvoie `detail` sous forme de TEXTE pour ses erreurs métier
 // (403 « Vous ne pouvez pas publier pour… », 404, 422 groupe inconnu).
@@ -66,4 +80,4 @@ export function errorMessage(err, fallback = 'Une erreur est survenue. Réessaye
   if (typeof detail === 'string') return detail
   if (err.response?.status === 413) return 'Fichier trop lourd : 25 Mo au plus.'
   return fallback
-}
+}
