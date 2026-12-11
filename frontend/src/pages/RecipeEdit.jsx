@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { generatePath, useParams, useNavigate } from 'react-router-dom'
+import { generatePath, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import {
   fromApiAudience,
@@ -10,12 +10,16 @@ import {
   updateRecipe,
 } from '../api/recipes'
 import AudienceSelect from '../components/AudienceSelect'
+import ImageField from '../components/ImageField'
+import SubmitStatus from '../components/SubmitStatus'
+import { hasImageChange, NO_IMAGE_CHANGE, saveImageChoice } from '../media/imageChoice'
 import { ROUTES } from '../routes'
 import styles from './RecipeForm.module.css'
 
 function RecipeEdit() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -34,7 +38,15 @@ function RecipeEdit() {
   // Deux erreurs distinctes : celle du CHARGEMENT remplace la page (rien à éditer) ;
   // celle de l'ENVOI s'affiche au-dessus du formulaire, sans perdre la saisie.
   const [loadError, setLoadError] = useState(null)
-  const [error, setError] = useState(null)
+  // Arrivée depuis la création, quand l'image a échoué alors que la recette, elle, existe.
+  const [error, setError] = useState(() =>
+    location.state?.imageError ? imageFailedMessage(location.state.imageError) : null,
+  )
+  // Image actuelle (adresse fournie par le serveur) et choix en cours (appliqué à « Enregistrer »).
+  const [currentImage, setCurrentImage] = useState(null)
+  const [imageChoice, setImageChoice] = useState(NO_IMAGE_CHANGE)
+  const [submitting, setSubmitting] = useState(false)
+  const [step, setStep] = useState(null) // { label, progress } ou null
 
   // Au montage : la recette, les ingrédients (autocomplétion) et les groupes
   // pour lesquels ce profil peut publier.
@@ -74,6 +86,7 @@ function RecipeEdit() {
           : [{ ingredient_name: '', quantity: '', unit: '' }]
       )
       setAllIngredients(ingredientsData)
+      setCurrentImage(recipeData.image?.url ?? null)
       // API → puces.
       setAudience(fromApiAudience(recipeData))
       // Groupes affichables = ceux où l'on peut publier + ceux DÉJÀ sur la recette
@@ -114,35 +127,57 @@ function RecipeEdit() {
   }
 
   async function handleSubmit(e) {
-      e.preventDefault()
-      if (!form.title.trim()) {
-        setError('Votre recette doit avoir un nom.')
+    e.preventDefault()
+    if (submitting) return
+    if (!form.title.trim()) {
+      setError('Votre recette doit avoir un nom.')
+      return
+    }
+    const data = {
+      ...form,
+      prep_time: form.prep_time ? parseInt(form.prep_time) : null,
+      cook_time: form.cook_time ? parseInt(form.cook_time) : null,
+      servings: form.servings ? parseInt(form.servings) : null,
+      // Filtre les lignes vides avant envoi, normalise les noms en minuscules
+      // et convertit quantity en float (les inputs retournent toujours des strings).
+      ingredients: ingredients
+        .filter(ing => ing.ingredient_name.trim() !== '')
+        .map(ing => ({
+          ingredient_name: ing.ingredient_name.trim().toLowerCase(),
+          quantity: ing.quantity ? parseFloat(ing.quantity) : null,
+          unit: ing.unit.trim() || null
+        })),
+      // Toujours les DEUX champs d'audience (règle « tout ou rien » du PATCH).
+      ...toApiAudience(audience),
+    }
+
+    setSubmitting(true)
+    setError(null)
+    try {
+      setStep({ label: 'Enregistrement de la recette…', progress: null })
+      await updateRecipe(id, data)
+    } catch (err) {
+      setError(errorMessage(err))
+      setSubmitting(false)
+      setStep(null)
+      return
+    }
+
+    // L'image, appliquée seulement maintenant (Q2). Si elle échoue, le texte est DÉJÀ
+    // enregistré : on le dit, et on reste sur la page avec le choix d'image intact
+    // (« Enregistrer » à nouveau renvoie l'image ; renvoyer le texte est sans effet).
+    if (hasImageChange(imageChoice)) {
+      try {
+        await saveImageChoice(id, imageChoice, (label, progress) => setStep({ label, progress }))
+      } catch (err) {
+        setError(imageFailedMessage(errorMessage(err)))
+        setSubmitting(false)
+        setStep(null)
         return
       }
-      try {
-        const data = {
-        ...form,
-        prep_time: form.prep_time ? parseInt(form.prep_time) : null,
-        cook_time: form.cook_time ? parseInt(form.cook_time) : null,
-        servings: form.servings ? parseInt(form.servings) : null,
-        // Filtre les lignes vides avant envoi, normalise les noms en minuscules
-        // et convertit quantity en float (les inputs retournent toujours des strings).
-        ingredients: ingredients
-          .filter(ing => ing.ingredient_name.trim() !== '')
-          .map(ing => ({
-            ingredient_name: ing.ingredient_name.trim().toLowerCase(),
-            quantity: ing.quantity ? parseFloat(ing.quantity) : null,
-            unit: ing.unit.trim() || null
-          })),
-        // Toujours les DEUX champs d'audience (règle « tout ou rien » du PATCH).
-        ...toApiAudience(audience),
-        }
-        await updateRecipe(id, data)
-        navigate(generatePath(ROUTES.recipe, { id }))
-      } catch (err) {
-        setError(errorMessage(err))
-      }
     }
+    navigate(generatePath(ROUTES.recipe, { id }))
+  }
 
   if (loading) return <p>Chargement...</p>
   if (loadError) return <p>{loadError}</p>
@@ -165,6 +200,16 @@ function RecipeEdit() {
         <div className={styles.field}>
           <label htmlFor="description">Description</label>
           <textarea name="description" value={form.description} onChange={handleChange} placeholder="Une sauce délicieuse pour accompagner vos pâtes." />
+        </div>
+
+        <div className={styles.field}>
+          <label>Image</label>
+          <ImageField
+            currentUrl={currentImage}
+            value={imageChoice}
+            onChange={setImageChoice}
+            disabled={submitting}
+          />
         </div>
 
         <div className={styles.field}>
@@ -248,10 +293,18 @@ function RecipeEdit() {
           />
         </div>
 
-        <button type="submit" className={styles.submitButton}>Enregistrer la recette</button>
+        <SubmitStatus step={step} />
+        <button type="submit" className={styles.submitButton} disabled={submitting}>
+          Enregistrer la recette
+        </button>
       </form>
     </div>
   )
 }
 
 export default RecipeEdit
+
+// La recette est enregistrée, mais pas l'image : deux opérations, deux routes (T4d J4a).
+function imageFailedMessage(reason) {
+  return `La recette est enregistrée, mais pas l'image : ${reason}`
+}

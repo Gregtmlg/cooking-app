@@ -26,6 +26,25 @@ export async function deleteRecipe(id) {
     await api.delete(`/api/v1/recipes/${id}`)
 }
 
+// --- Image de couverture (T4d) -------------------------------------------------------------
+// Le fichier part en « multipart » (FormData) : Axios pose lui-même l'en-tête Content-Type.
+// onProgress(0–1) suit l'envoi (barre de progression, décision Q1).
+
+export async function uploadRecipeImage(id, file, onProgress) {
+    const body = new FormData()
+    body.append('file', file)
+    const response = await api.put(`/api/v1/recipes/${id}/image`, body, {
+        onUploadProgress: (event) => {
+            if (onProgress && event.total) onProgress(event.loaded / event.total)
+        },
+    })
+    return response.data // la recette à jour, avec image.url / image.thumbnail_url
+}
+
+export async function removeRecipeImage(id) {
+    await api.delete(`/api/v1/recipes/${id}/image`)
+}
+
 export async function getIngredients() {
     const response = await api.get('/api/v1/ingredients/')
     return response.data

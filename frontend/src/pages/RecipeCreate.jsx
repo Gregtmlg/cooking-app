@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { generatePath, useNavigate } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import {
   createRecipe,
@@ -8,6 +8,9 @@ import {
   toApiAudience,
 } from '../api/recipes'
 import AudienceSelect from '../components/AudienceSelect'
+import ImageField from '../components/ImageField'
+import SubmitStatus from '../components/SubmitStatus'
+import { hasImageChange, NO_IMAGE_CHANGE, saveImageChoice } from '../media/imageChoice'
 import { ROUTES } from '../routes'
 import styles from './RecipeForm.module.css'
 
@@ -29,6 +32,11 @@ function RecipeCreate() {
   const [audience, setAudience] = useState(['private'])
   const [audienceGroups, setAudienceGroups] = useState([])
   const [error, setError] = useState(null)
+  // Image : choisie ici, envoyée seulement au clic sur « Enregistrer » (décision Q2).
+  const [imageChoice, setImageChoice] = useState(NO_IMAGE_CHANGE)
+  // Envoi en cours : bouton grisé (pas de double envoi) et étape affichée (Q1).
+  const [submitting, setSubmitting] = useState(false)
+  const [step, setStep] = useState(null) // { label, progress } ou null
 
   // Au montage : les ingrédients (autocomplétion) et les groupes pour lesquels
   // ce profil peut publier (fournis par le serveur). Deux requêtes indépendantes
@@ -74,33 +82,57 @@ function RecipeCreate() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (submitting) return
     if (!form.title.trim()) {
       setError('Votre recette doit avoir un nom.')
       return
     }
+    const data = {
+      ...form,
+      prep_time: form.prep_time ? parseInt(form.prep_time) : null,
+      cook_time: form.cook_time ? parseInt(form.cook_time) : null,
+      servings: form.servings ? parseInt(form.servings) : null,
+      // Filtre les lignes vides avant envoi, normalise les noms en minuscules
+      // et convertit quantity en float (les inputs retournent toujours des strings).
+      ingredients: ingredients
+        .filter(ing => ing.ingredient_name.trim() !== '')
+        .map(ing => ({
+          ingredient_name: ing.ingredient_name.trim().toLowerCase(),
+          quantity: ing.quantity ? parseFloat(ing.quantity) : null,
+          unit: ing.unit.trim() || null
+        })),
+      // Puces → { visible_to_all, audience } (traduction dans api/recipes.js).
+      ...toApiAudience(audience),
+    }
+
+    setSubmitting(true)
+    setError(null)
+    // 1. La recette (JSON). Un échec ici : rien n'a été créé, on reste sur le formulaire.
+    let created
     try {
-      const data = {
-        ...form,
-        prep_time: form.prep_time ? parseInt(form.prep_time) : null,
-        cook_time: form.cook_time ? parseInt(form.cook_time) : null,
-        servings: form.servings ? parseInt(form.servings) : null,
-        // Filtre les lignes vides avant envoi, normalise les noms en minuscules
-        // et convertit quantity en float (les inputs retournent toujours des strings).
-        ingredients: ingredients
-          .filter(ing => ing.ingredient_name.trim() !== '')
-          .map(ing => ({
-            ingredient_name: ing.ingredient_name.trim().toLowerCase(),
-            quantity: ing.quantity ? parseFloat(ing.quantity) : null,
-            unit: ing.unit.trim() || null
-          })),
-        // Puces → { visible_to_all, audience } (traduction dans api/recipes.js).
-        ...toApiAudience(audience),
-      }
-      await createRecipe(data)
-      navigate(ROUTES.recipes)
+      setStep({ label: 'Enregistrement de la recette…', progress: null })
+      created = await createRecipe(data)
     } catch (err) {
       setError(errorMessage(err))
+      setSubmitting(false)
+      setStep(null)
+      return
     }
+
+    // 2. L'image, dans un second temps (une autre route). Si elle échoue, la recette EXISTE
+    // déjà : on ne la perd pas, on ouvre sa page de modification avec le message, pour
+    // renvoyer l'image sans tout ressaisir.
+    if (hasImageChange(imageChoice)) {
+      try {
+        await saveImageChoice(created.id, imageChoice, (label, progress) => setStep({ label, progress }))
+      } catch (err) {
+        navigate(generatePath(ROUTES.recipeEdit, { id: created.id }), {
+          state: { imageError: errorMessage(err) },
+        })
+        return
+      }
+    }
+    navigate(generatePath(ROUTES.recipe, { id: created.id }))
   }
 
   return (
@@ -122,6 +154,11 @@ function RecipeCreate() {
         <div className={styles.field}>
           <label>Description</label>
           <textarea name="description" value={form.description} onChange={handleChange} />
+        </div>
+
+        <div className={styles.field}>
+          <label>Image</label>
+          <ImageField value={imageChoice} onChange={setImageChoice} disabled={submitting} />
         </div>
 
         <div className={styles.field}>
@@ -206,7 +243,10 @@ function RecipeCreate() {
           />
         </div>
 
-        <button type="submit" className={styles.submitButton}>Enregistrer la recette</button>
+        <SubmitStatus step={step} />
+        <button type="submit" className={styles.submitButton} disabled={submitting}>
+          Enregistrer la recette
+        </button>
       </form>
     </div>
   )

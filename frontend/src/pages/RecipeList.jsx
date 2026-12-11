@@ -36,7 +36,19 @@ function RecipeList() {
         <div className={styles.grid}>
           {recipes.map((recipe) => (
             <Link to={generatePath(ROUTES.recipe, { id: recipe.id })} className={styles.card} key={recipe.id}>
-              <div className={styles.cardImage}></div>
+              {/* Vignette fournie par le serveur (480 px) ; sinon, le bloc coloré d'avant.
+                  alt="" : décorative, le titre juste dessous dit déjà de quelle recette il s'agit.
+                  loading="lazy" : seules les vignettes visibles à l'écran sont téléchargées. */}
+              <div className={styles.cardImage}>
+                {recipe.image && (
+                  <img
+                    className={styles.cardThumb}
+                    src={recipe.image.thumbnail_url}
+                    alt=""
+                    loading="lazy"
+                  />
+                )}
+              </div>
               <h3 className={styles.cardTitle}>{recipe.title}</h3>
               <p className={styles.cardMeta}>
                 {recipe.prep_time && <span>{recipe.prep_time} min</span>}
