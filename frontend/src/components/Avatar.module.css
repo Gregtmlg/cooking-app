@@ -1,0 +1,40 @@
+/* Rond d'un profil : photo recadrée, ou initiale sur la couleur du thème. */
+.avatar {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: var(--color-mid);
+  color: var(--color-dark);
+  font-family: var(--font-serif);
+  line-height: 1;
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* En-tête, tableau admin. */
+.sm {
+  width: 28px;
+  height: 28px;
+  font-size: 0.85rem;
+}
+
+/* Auteur d'une recette. */
+.md {
+  width: 44px;
+  height: 44px;
+  font-size: 1.2rem;
+}
+
+/* « Qui cuisine ? », « Mon profil ». */
+.lg {
+  width: 96px;
+  height: 96px;
+  font-size: 2.5rem;
+}

@@ -11,6 +11,7 @@ export const ROUTES = {
   login: '/login',
   changePassword: '/change-password',
   selectProfile: '/select-profile',
+  myProfile: '/profil', // « Mon profil » (T4d J4b) : photo ; plus tard PIN, préférences, onglets
 
   recipes: '/recipes',
   recipeNew: '/recipes/new',

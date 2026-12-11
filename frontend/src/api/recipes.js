@@ -1,6 +1,6 @@
 // Couche d'accès à l'API. Toutes les fonctions retournent directement response.data.
 
-import api  from './client'
+import api, { putFile } from './client'
 
 export async function getRecipes() {
     const response = await api.get('/api/v1/recipes/')
@@ -27,18 +27,11 @@ export async function deleteRecipe(id) {
 }
 
 // --- Image de couverture (T4d) -------------------------------------------------------------
-// Le fichier part en « multipart » (FormData) : Axios pose lui-même l'en-tête Content-Type.
-// onProgress(0–1) suit l'envoi (barre de progression, décision Q1).
+// onProgress(0–1) suit l'envoi (barre de progression, décision Q1). Cf. putFile (client.js).
 
 export async function uploadRecipeImage(id, file, onProgress) {
-    const body = new FormData()
-    body.append('file', file)
-    const response = await api.put(`/api/v1/recipes/${id}/image`, body, {
-        onUploadProgress: (event) => {
-            if (onProgress && event.total) onProgress(event.loaded / event.total)
-        },
-    })
-    return response.data // la recette à jour, avec image.url / image.thumbnail_url
+    // la recette à jour, avec image.url / image.thumbnail_url
+    return putFile(`/api/v1/recipes/${id}/image`, file, onProgress)
 }
 
 export async function removeRecipeImage(id) {
@@ -70,4 +63,4 @@ export function fromApiAudience(recipe) {
     if (recipe.visible_to_all) return ['all']
     if (recipe.audience.length === 0) return ['private']
     return recipe.audience.map((group) => group.slug)
-}
+}

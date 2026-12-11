@@ -1,5 +1,5 @@
 // src/components/ImageField.jsx
-// Champ « image de couverture » des formulaires de recette (T4d J4a).
+// Champ image (T4d) : la couverture d'une recette (J4a) ou une photo de profil (J4b).
 //
 // Composant CONTRÔLÉ (comme AudienceSelect) : il n'envoie rien. Il décrit seulement ce que
 // l'utilisateur a choisi, et c'est la page qui agit au clic sur « Enregistrer » (décision Q2) :
@@ -7,12 +7,44 @@
 //   - file   : une nouvelle image choisie (aperçu local, pas encore envoyée) ;
 //   - remove : retirer l'image actuelle (seulement en modification).
 // Avant « Enregistrer », tout n'est qu'un aperçu : quitter la page n'a rien changé.
+//
+// kind = 'recipe' | 'profile' : le vocabulaire (image / photo) et la forme de l'aperçu.
+// Une photo de profil est recadrée en CARRÉ par le serveur et affichée en ROND : l'aperçu
+// montre donc d'emblée ce que l'on obtiendra.
+// canRemove=false : pas de « Retirer » ici (l'admin retire par un dialogue de confirmation, Q5).
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { NO_IMAGE_CHANGE } from '../media/imageChoice'
 import styles from './ImageField.module.css'
 
-export default function ImageField({ currentUrl = null, value, onChange, disabled = false }) {
+const TEXTS = {
+  recipe: {
+    alt: "Aperçu de l'image de la recette",
+    none: "Pas d'image",
+    choose: 'Choisir une image',
+    change: "Changer l'image",
+    remove: "Retirer l'image",
+    keep: "Garder l'image",
+  },
+  profile: {
+    alt: 'Aperçu de la photo de profil',
+    none: 'Pas de photo',
+    choose: 'Choisir une photo',
+    change: 'Changer la photo',
+    remove: 'Retirer la photo',
+    keep: 'Garder la photo',
+  },
+}
+
+export default function ImageField({
+  kind = 'recipe',
+  currentUrl = null,
+  value,
+  onChange,
+  canRemove = true,
+  disabled = false,
+}) {
+  const texts = TEXTS[kind]
   const inputId = useId()
   const inputRef = useRef(null)
   // Aperçu d'un fichier local : une adresse « blob: » créée par le navigateur AU MOMENT DU
@@ -38,11 +70,11 @@ export default function ImageField({ currentUrl = null, value, onChange, disable
 
   return (
     <div className={styles.field}>
-      <div className={styles.preview}>
+      <div className={kind === 'profile' ? `${styles.preview} ${styles.round}` : styles.preview}>
         {shown ? (
-          <img src={shown} alt="Aperçu de l'image de la recette" className={styles.image} />
+          <img src={shown} alt={texts.alt} className={styles.image} />
         ) : (
-          <span className={styles.placeholder}>Pas d'image</span>
+          <span className={styles.placeholder}>{texts.none}</span>
         )}
       </div>
 
@@ -63,7 +95,7 @@ export default function ImageField({ currentUrl = null, value, onChange, disable
           onClick={() => inputRef.current?.click()}
           disabled={disabled}
         >
-          {shown ? "Changer l'image" : 'Choisir une image'}
+          {shown ? texts.change : texts.choose}
         </button>
         {value.file && (
           <button
@@ -75,14 +107,14 @@ export default function ImageField({ currentUrl = null, value, onChange, disable
             Annuler ce choix
           </button>
         )}
-        {!value.file && currentUrl && !value.remove && (
+        {canRemove && !value.file && currentUrl && !value.remove && (
           <button
             type="button"
             className={styles.linkButton}
             onClick={() => onChange({ file: null, remove: true })}
             disabled={disabled}
           >
-            Retirer l'image
+            {texts.remove}
           </button>
         )}
         {value.remove && (
@@ -92,7 +124,7 @@ export default function ImageField({ currentUrl = null, value, onChange, disable
             onClick={() => onChange(NO_IMAGE_CHANGE)}
             disabled={disabled}
           >
-            Garder l'image
+            {texts.keep}
           </button>
         )}
       </div>

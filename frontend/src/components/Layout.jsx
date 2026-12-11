@@ -2,6 +2,7 @@ import { Link, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ROUTES } from '../routes'
 import { brandOf } from '../theme/theme'
+import Avatar from './Avatar'
 import ThemeSelect from './ThemeSelect'
 import styles from './Layout.module.css'
 
@@ -29,7 +30,16 @@ function Layout() {
           {canSwitchProfile && (
             <Link className={styles.navLink} to={ROUTES.selectProfile}>Changer de profil</Link>
           )}
-          <span className={styles.profileName}>{profile.display_name}</span>
+          {/* Accès à « Mon profil » par l'avatar (R1). Le nom visible fait partie du nom
+              accessible du lien (aria-label le reprend) : ce qu'on lit = ce qu'on entend. */}
+          <Link
+            className={styles.profileLink}
+            to={ROUTES.myProfile}
+            aria-label={`Mon profil : ${profile.display_name}`}
+          >
+            <Avatar name={profile.display_name} src={profile.thumbnail_url} size="sm" />
+            <span className={styles.profileName}>{profile.display_name}</span>
+          </Link>
           <button className={styles.logoutButton} type="button" onClick={logout}>
             Se déconnecter
           </button>

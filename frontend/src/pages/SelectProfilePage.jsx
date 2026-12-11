@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { getProfiles } from '../api/auth'
+import Avatar from '../components/Avatar'
 import { ROUTES } from '../routes'
 import styles from './SelectProfilePage.module.css'
 
@@ -47,7 +48,9 @@ export default function SelectProfilePage() {
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.title}>Qui cuisine aujourd'hui ?</h1>
+      {/* Espace insécable avant « ? » (typographie française) : le « ? » ne passe pas seul
+          à la ligne sur un petit écran. */}
+      <h1 className={styles.title}>Qui cuisine aujourd'hui{'\u00a0'}?</h1>
 
       {error && (
         <p className={styles.error} role="alert">
@@ -67,9 +70,15 @@ export default function SelectProfilePage() {
                 onClick={() => handleSelect(p.id)}
                 disabled={submitting}
               >
-                <span className={styles.avatar} aria-hidden="true">
-                  {p.display_name.charAt(0).toUpperCase()}
-                </span>
+                {/* Photo pleine (512 px) : à 96 px sur un écran de téléphone (×2, ×3), la
+                    vignette de 128 px serait floue. Lue SANS profil choisi : autorisée pour
+                    les profils de son propre compte (Q4). */}
+                <Avatar
+                  name={p.display_name}
+                  src={p.photo_url}
+                  size="lg"
+                  className={styles.avatar}
+                />
                 <span className={styles.name}>{p.display_name}</span>
               </button>
             </li>
@@ -82,4 +91,4 @@ export default function SelectProfilePage() {
       </button>
     </main>
   )
-}
+}

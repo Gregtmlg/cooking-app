@@ -14,6 +14,7 @@ import RecipeDetail from './pages/RecipeDetail.jsx'
 import RecipeCreate from './pages/RecipeCreate.jsx'
 import RecipeEdit from './pages/RecipeEdit.jsx'
 import HomePage from './pages/HomePage.jsx'
+import MyProfilePage from './pages/MyProfilePage.jsx'
 import AdminPage from './pages/admin/AdminPage.jsx'
 import InventoryTab from './pages/admin/InventoryTab.jsx'
 import AccountsTab from './pages/admin/AccountsTab.jsx'
@@ -37,6 +38,7 @@ function App() {
               <Route path={ROUTES.recipe} element={<RecipeDetail />} />
               <Route path={ROUTES.recipeNew} element={<RecipeCreate />} />
               <Route path={ROUTES.recipeEdit} element={<RecipeEdit />} />
+              <Route path={ROUTES.myProfile} element={<MyProfilePage />} />
               {/* Back-office (J6a) : une page, des onglets = des routes enfants. */}
               <Route element={<RequireAdmin />}>
                 <Route path={ROUTES.admin} element={<AdminPage />}>
