@@ -59,7 +59,11 @@ export default api
 // (403 « Vous ne pouvez pas publier pour… », 404, 422 groupe inconnu).
 // Les 422 de validation Pydantic renvoient une LISTE d'objets, et les 403 d'état
 // un objet {code, message} (gérés par l'intercepteur) → message générique.
+// Exception : un 413 renvoyé par NGINX (corps trop gros, avant même le backend) arrive en
+// HTML, sans `detail` — on le traduit ici, une fois pour toutes les pages.
 export function errorMessage(err, fallback = 'Une erreur est survenue. Réessayez.') {
   const detail = err.response?.data?.detail
-  return typeof detail === 'string' ? detail : fallback
+  if (typeof detail === 'string') return detail
+  if (err.response?.status === 413) return 'Fichier trop lourd : 25 Mo au plus.'
+  return fallback
 }

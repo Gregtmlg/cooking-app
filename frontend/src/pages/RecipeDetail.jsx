@@ -60,6 +60,9 @@ function RecipeDetail() {
     <div>
       <Link to={ROUTES.recipes} className={styles.backLink}>← Retour à la liste</Link>
       <div className={styles.card}>
+        {recipe.image && (
+          <img className={styles.image} src={recipe.image.url} alt={`Photo de la recette « ${recipe.title} »`} />
+        )}
         <h2 className={styles.title}>{recipe.title}</h2>
         <p className={styles.description}>{recipe.description}</p>
 

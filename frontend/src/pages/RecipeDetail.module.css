@@ -12,6 +12,17 @@
   padding: 2rem;
 }
 
+/* Image de couverture (1 600 px servis) : pleine largeur de la carte, hauteur bornée
+   pour qu'une photo prise debout ne repousse pas la recette loin sous l'écran. */
+.image {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  margin-bottom: 1.5rem;
+}
+
 .title {
   font-size: 2rem;
   color: var(--color-dark);
