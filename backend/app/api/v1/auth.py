@@ -31,6 +31,7 @@ from app.services.account_service import (
     WrongPassword,
 )
 from app.services.group_service import GroupNotFound, NotInGroup
+from app.services.media_service import Variant
 from app.services.profile_service import ProfileNotFound
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,17 @@ def _set_session_cookie(response: Response, token: str) -> None:
     )
 
 
+def _profile_read(profile: Profile) -> ProfileRead:
+    """Un profil vu par son compte. Les adresses viennent de profile_service.photo_url
+    (règle unique) ; pas de can_see_photo ici : un compte voit toujours ses profils (Q4)."""
+    return ProfileRead(
+        id=profile.id,
+        display_name=profile.display_name,
+        photo_url=profile_service.photo_url(profile),
+        thumbnail_url=profile_service.photo_url(profile, Variant.THUMB),
+    )
+
+
 def _session_read(account: Account, profile: Profile | None) -> SessionRead:
     """L'état complet de la session : thème (theme_for) et droit de changer de profil
     (can_switch_profile). Le helper ASSEMBLE ; les services DÉCIDENT."""
@@ -61,7 +73,7 @@ def _session_read(account: Account, profile: Profile | None) -> SessionRead:
     theme = group_service.theme_for(profile)
     return SessionRead(
         account=account,  # type: ignore
-        profile=profile,  # type: ignore
+        profile=_profile_read(profile),
         theme=ThemeRead.from_group(theme) if theme else None,
         theme_options=[ThemeRead.from_group(g) for g in group_service.theme_options(profile)],
         can_switch_profile=can_switch,
@@ -127,7 +139,7 @@ def choose_theme(payload: ThemeChoice, profile: CurrentProfile, db: DbSession):
 @router.get("/profiles", response_model=list[ProfileRead])
 def list_profiles(account: CurrentAccount):
     """Liste les profils ACTIFS du compte connecté (pour l'écran de sélection)."""
-    return account.active_profiles
+    return [_profile_read(p) for p in account.active_profiles]
 
 
 @router.post("/select-profile", response_model=ProfileRead)
@@ -138,12 +150,13 @@ def select_profile(
 ):
     """Sélectionne le profil actif de la session."""
     try:
-        return profile_service.select_profile(db, auth_session, payload.profile_id)
+        profile = profile_service.select_profile(db, auth_session, payload.profile_id)
     except ProfileNotFound as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
         ) from None
+    return _profile_read(profile)
 
 
 @router.post("/change-password", response_model=AccountRead)

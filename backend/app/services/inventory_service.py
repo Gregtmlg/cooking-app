@@ -8,6 +8,7 @@ from app.models.account import Account
 from app.models.group import Group
 from app.models.profile import Profile
 from app.services.group_service import theme_for
+from app.services.media_service import Variant
 from app.services.profile_service import photo_url
 from app.services.session_service import active_session_count
 
@@ -20,6 +21,7 @@ class ProfileEntry:
     theme: str | None
     deactivated_at: datetime | None  # None = actif (J5a)
     photo_url: str | None  # adresse de lecture (T4d J3) ; l'admin voit toutes les photos
+    thumbnail_url: str | None  # la vignette, pour la colonne Photo de l'admin (J4b)
 
 
 @dataclass(frozen=True)
@@ -56,7 +58,8 @@ def profile_entry(p: Profile) -> ProfileEntry:
         groups=[g.slug for g in sorted(p.groups, key=lambda g: g.id)],
         theme=(t.slug if (t := theme_for(p)) else None),
         deactivated_at=p.deactivated_at,
-        photo_url=photo_url(p) if p.photo_token else None,
+        photo_url=photo_url(p),
+        thumbnail_url=photo_url(p, Variant.THUMB),
     )
 
 

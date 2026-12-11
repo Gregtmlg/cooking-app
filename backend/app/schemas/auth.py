@@ -20,11 +20,18 @@ class AccountRead(BaseModel):
 
 
 class ProfileRead(BaseModel):
+    """Un profil vu par SON compte (sélection, session). Construit par `_profile_read`
+    (routeur auth), jamais lu directement sur le modèle : les adresses de photo se calculent.
+
+    `avatar_url` (colonne jamais utilisée) a disparu de l'API (Q3 du 11/12/2026) ; la colonne
+    reste en base (migrations additives) jusqu'à un nettoyage.
+    """
+
     id: int
     display_name: str
-    avatar_url: str | None = None
-
-    model_config = {"from_attributes": True}
+    # Toujours visibles ici : un compte voit les photos de ses propres profils (Q4).
+    photo_url: str | None = None
+    thumbnail_url: str | None = None
 
 
 class SelectProfileRequest(BaseModel):
