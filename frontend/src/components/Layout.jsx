@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ROUTES } from '../routes'
+import { backdropOf } from '../theme/backdrop'
 import { brandOf } from '../theme/theme'
 import Avatar from './Avatar'
 import ThemeSelect from './ThemeSelect'
@@ -11,9 +12,20 @@ function Layout() {
   // is_admin et canSwitchProfile viennent du serveur (SessionRead) : l'en-tête
   // ne décide rien, il affiche ou masque (principe 8).
   const { account, profile, theme, canSwitchProfile, logout } = useAuth()
+  const backdrop = backdropOf(theme?.key)
 
   return (
     <div>
+      {/* Fond des pages (F1–F3) : l'image d'accueil du thème derrière un voile. Décoratif.
+          L'adresse passe par une variable CSS : le CSS choisit image ou pochoir. */}
+      <div
+        className={`${styles.backdrop} ${backdrop.kind === 'sketch' ? styles.backdropSketch : styles.backdropPhoto}`}
+        style={{ '--backdrop-image': `url("${backdrop.url}")` }}
+        data-backdrop={backdrop.kind}
+        aria-hidden="true"
+      >
+        <div className={styles.backdropLayer} />
+      </div>
       <header className={styles.header}>
         <h1 className={styles.logo}>
           <Link to={ROUTES.home}>{brandOf(theme)}</Link>

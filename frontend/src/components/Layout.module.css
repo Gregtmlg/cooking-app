@@ -1,3 +1,44 @@
+/* ── Fond des pages (relooking, F1–F3 du 12/12/2026) ──────────────────────────────────
+   Couche FIXÉE derrière toute la page (z-index négatif) : elle ne défile pas avec le
+   contenu. Pas de `background-attachment: fixed`, mal géré par Safari sur iPhone.
+   Deux étages : .backdropLayer porte l'image, ::after pose le VOILE par-dessus. */
+.backdrop {
+  --backdrop-veil: 0.85; /* F1 : 85 % de la couleur de fond par-dessus l'image */
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.backdropLayer {
+  position: absolute;
+  inset: 0;
+}
+
+/* Photo (Famille, ChuTeam) : recouvre tout l'écran, comme le hero de l'accueil. */
+.backdropPhoto .backdropLayer {
+  background-image: var(--backdrop-image);
+  background-size: cover;
+  background-position: center;
+}
+
+/* Croquis (neutre) : un POCHOIR. La couleur sombre du thème passe à travers les traits ;
+   le fichier ne contient aucune couleur. Recouvre l'écran comme les photos (cover) : en
+   « contain », il ne remplissait qu'une bande étroite sur un téléphone tenu droit. */
+.backdropSketch .backdropLayer {
+  background-color: var(--color-dark);
+  -webkit-mask: var(--backdrop-image) center / cover no-repeat;
+  mask: var(--backdrop-image) center / cover no-repeat;
+}
+
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-background);
+  opacity: var(--backdrop-veil);
+}
+
 .header {
     background-color: var(--color-dark);
     padding: 1rem 2rem;

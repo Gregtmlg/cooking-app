@@ -12,10 +12,12 @@
 // - dev  : frontend/public/themes/famille/, ignoré par Git et par Docker.
 
 import { useEffect, useState } from 'react'
+import { FAMILLE_HERO_URL } from '../theme/backdrop'
 import { hasPlayedThisTab, markPlayedThisTab } from '../theme/playOnce'
 import styles from './FamilyHero.module.css'
 
-const IMAGE_URL = '/themes/famille/hero.webp'
+// Adresse partagée avec le fond des pages (theme/backdrop.js).
+const IMAGE_URL = FAMILLE_HERO_URL
 
 // Dimensions de l'image livrée : le viewBox reprend exactement son repère.
 const WIDTH = 2360

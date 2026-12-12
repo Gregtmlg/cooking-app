@@ -78,6 +78,21 @@ describe('Layout', () => {
     expect(link).toHaveTextContent('Louise')
   })
 
+  it('fond des pages : la photo du thème, décorative (F1–F3)', () => {
+    const { container } = show(
+      authState({ theme: { slug: 'famille', key: 'famille', brand: 'Dingé Kitchen' } }),
+    )
+    const backdrop = container.querySelector('[data-backdrop]')
+    expect(backdrop).toHaveAttribute('data-backdrop', 'photo')
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true')
+    expect(backdrop.style.getPropertyValue('--backdrop-image')).toBe('url("/themes/famille/hero.webp")')
+  })
+
+  it('fond des pages : le croquis pour le thème neutre', () => {
+    const { container } = show()
+    expect(container.querySelector('[data-backdrop]')).toHaveAttribute('data-backdrop', 'sketch')
+  })
+
   it('« Se déconnecter » appelle logout du contexte (les gardes redirigent ensuite)', async () => {
     const auth = authState()
     show(auth)
