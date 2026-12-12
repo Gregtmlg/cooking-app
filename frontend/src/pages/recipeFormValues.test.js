@@ -1,0 +1,92 @@
+// Traductions du formulaire de recette (R3), sans React.
+
+import { describe, expect, it } from 'vitest'
+import { emptyRecipeValues, toRecipePayload, valuesFromRecipe } from './recipeFormValues'
+import { apiRecipe } from '../test/recipeFormHelpers'
+
+describe('emptyRecipeValues', () => {
+  it('formulaire vierge : une ligne d’ingrédient vide, « Moi uniquement »', () => {
+    const values = emptyRecipeValues()
+    expect(values.ingredients).toEqual([{ ingredient_name: '', quantity: '', unit: '' }])
+    expect(values.audience).toEqual(['private'])
+    expect(Object.values(values.fields).every((value) => value === '')).toBe(true)
+  })
+
+  it('chaque appel rend un objet neuf (pas d’état partagé entre deux formulaires)', () => {
+    expect(emptyRecipeValues().ingredients).not.toBe(emptyRecipeValues().ingredients)
+  })
+})
+
+describe('valuesFromRecipe (API → formulaire)', () => {
+  it('reprend les champs, les ingrédients et l’audience', () => {
+    const values = valuesFromRecipe(apiRecipe())
+    expect(values.fields).toEqual({
+      title: 'Far breton',
+      description: 'Le vrai, aux pruneaux.',
+      instructions: 'Mélanger, verser, cuire.',
+      prep_time: 20,
+      cook_time: 45,
+      servings: 6,
+    })
+    expect(values.ingredients).toEqual([
+      { ingredient_name: 'farine', quantity: 250, unit: 'g' },
+      { ingredient_name: 'pruneaux', quantity: '', unit: '' },
+    ])
+    expect(values.audience).toEqual(['famille'])
+  })
+
+  it('champs absents → chaînes vides ; sans ingrédient → une ligne vide', () => {
+    const values = valuesFromRecipe(
+      apiRecipe({ description: null, prep_time: null, ingredients: [], visible_to_all: true, audience: [] }),
+    )
+    expect(values.fields.description).toBe('')
+    expect(values.fields.prep_time).toBe('')
+    expect(values.ingredients).toEqual([{ ingredient_name: '', quantity: '', unit: '' }])
+    expect(values.audience).toEqual(['all'])
+  })
+})
+
+describe('toRecipePayload (formulaire → API)', () => {
+  const values = {
+    fields: { title: 'Far', description: '', instructions: 'Cuire.', prep_time: '20', cook_time: '', servings: '6' },
+    ingredients: [
+      { ingredient_name: '  Pruneaux ', quantity: '12', unit: ' ' },
+      { ingredient_name: '   ', quantity: '3', unit: 'g' },
+      { ingredient_name: 'Lait', quantity: '0.5', unit: 'l' },
+    ],
+    audience: ['famille', 'chuteam'],
+  }
+
+  it('nombres convertis, vides à null', () => {
+    const payload = toRecipePayload(values)
+    expect([payload.prep_time, payload.cook_time, payload.servings]).toEqual([20, null, 6])
+  })
+
+  it('lignes sans nom écartées ; noms nettoyés en minuscules ; quantités en nombre ; unité vide → null', () => {
+    expect(toRecipePayload(values).ingredients).toEqual([
+      { ingredient_name: 'pruneaux', quantity: 12, unit: null },
+      { ingredient_name: 'lait', quantity: 0.5, unit: 'l' },
+    ])
+  })
+
+  it('audience : toujours les deux champs (règle « tout ou rien »)', () => {
+    const payload = toRecipePayload(values)
+    expect(payload.visible_to_all).toBe(false)
+    expect(payload.audience).toEqual(['famille', 'chuteam'])
+  })
+
+  it('aller-retour : une recette rechargée puis renvoyée telle quelle ne change pas', () => {
+    const recipe = apiRecipe()
+    const payload = toRecipePayload(valuesFromRecipe(recipe))
+    expect(payload).toMatchObject({
+      title: recipe.title,
+      prep_time: recipe.prep_time,
+      ingredients: [
+        { ingredient_name: 'farine', quantity: 250, unit: 'g' },
+        { ingredient_name: 'pruneaux', quantity: null, unit: null },
+      ],
+      visible_to_all: false,
+      audience: ['famille'],
+    })
+  })
+})
