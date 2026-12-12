@@ -1,0 +1,12 @@
+[Unit]
+Description=Sauvegarde quotidienne de cooking-app (base + fichiers)
+
+[Timer]
+# Chaque nuit à 4 h 30, heure de Paris (le serveur vit en UTC).
+OnCalendar=*-*-* 04:30:00 Europe/Paris
+# Machine éteinte à l'heure prévue : la sauvegarde manquée est faite au démarrage.
+Persistent=true
+Unit=cooking-backup.service
+
+[Install]
+WantedBy=timers.target
