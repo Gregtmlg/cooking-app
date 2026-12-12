@@ -65,3 +65,18 @@
   color: var(--color-accent);
   margin-bottom: 1rem;
 }
+
+/* Groupes « Image » et « Ingrédients » (R3) : un <fieldset> sans son cadre par défaut,
+   une légende à l'allure des autres libellés. */
+.group {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0; /* sinon un fieldset refuse de rétrécir sous la largeur de son contenu */
+}
+
+.legend {
+  padding: 0;
+  color: var(--color-text-muted);
+  margin-bottom: 0.25rem;
+}
