@@ -1,0 +1,16 @@
+[Unit]
+Description=Sauvegarde cooking-app (base + fichiers) vers /srv/backups/cooking
+# Sans /srv monté, il n'y aurait rien à sauvegarder (et nulle part où écrire) : le service
+# refuse de démarrer plutôt que de produire une sauvegarde vide (risque R1).
+RequiresMountsFor=/srv
+
+[Service]
+Type=oneshot
+ExecStart=/srv/apps/cooking/backup.sh
+# Tâche de fond : elle passe après le site si le processeur ou le disque sont occupés.
+Nice=10
+IOSchedulingClass=idle
+
+# Pas de section [Install] : ce service n'est jamais activé directement.
+# Il est invoqué par cooking-backup.timer, ou à la main :
+#   sudo systemctl start cooking-backup.service
