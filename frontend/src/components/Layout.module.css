@@ -93,11 +93,22 @@
   border-color: var(--color-light);
 }
 
+/* Contenu des pages : la largeur dépend de la page (pageWidth.js), la valeur vient de
+   index.css. max-width compte la marge intérieure (2 × 2rem), d'où le calc(). */
 .main {
   padding: 2rem;
-  max-width: 900px;
   margin: 0 auto;
 }
+
+.main[data-width='reading'] {
+  max-width: calc(var(--width-reading) + 4rem);
+}
+
+.main[data-width='wide'] {
+  max-width: calc(var(--width-wide) + 4rem);
+}
+
+/* 'full' : aucune limite, toute la largeur de l'écran (moins la marge intérieure). */
 
 @media (max-width: 640px) {
   .header {

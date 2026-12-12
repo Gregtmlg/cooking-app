@@ -29,6 +29,13 @@
    Palettes « neutre » et « chuteam » choisies le 12/12/2026 (relooking) ; les textes et
    boutons y gardent un contraste d'au moins 4,5 contre leur fond. */
 
+/* Largeurs du contenu des pages (12/12/2026) — cf. components/pageWidth.js. Hors des
+   palettes : elles ne changent pas avec le thème. */
+:root {
+  --width-reading: 760px; /* texte, formulaires, profil */
+  --width-wide:    1400px; /* liste des recettes */
+}
+
 /* Neutre — « Encre » (sans groupe, admin, pages de connexion) : gris bleuté, sobre */
 :root {
   --color-dark:        #1E232B;
