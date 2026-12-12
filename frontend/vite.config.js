@@ -43,4 +43,25 @@ export default defineConfig({
       '/api': 'http://localhost:8000',
     },
   },
+  // --- Tests (Vitest, T6a) -----------------------------------------------------------------
+  // Vitest lit CE fichier : les tests passent par les mêmes transformations que le build
+  // (JSX, CSS Modules). Le bloc `test` est ignoré par `vite build` et `vite dev`.
+  test: {
+    environment: 'jsdom', // navigateur simulé : DOM, événements, sessionStorage…
+    setupFiles: ['./src/test/setup.js'],
+    include: ['src/**/*.test.{js,jsx}'],
+    // Fuseau fixé : un test de date doit donner le même résultat sur ton PC et en CI (UTC).
+    env: { TZ: 'Europe/Paris' },
+    // Chaque test repart propre : espions (vi.spyOn) et globales remplacées sont restaurés.
+    restoreMocks: true,
+    unstubGlobals: true,
+    // Couverture MESURÉE, jamais bloquante (décision V4) : `npm run coverage`, rapport dans
+    // coverage/ (index.html). Aucun seuil.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}'],
+      exclude: ['src/**/*.test.{js,jsx}', 'src/test/**', 'src/main.jsx', 'src/components/KitchenSketch.jsx'],
+      reporter: ['text', 'html'],
+    },
+  },
 })

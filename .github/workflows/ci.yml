@@ -41,6 +41,9 @@ jobs:
         run: pytest
 
   frontend:
+    # ⚠️ Ne pas renommer : « Frontend — build » est un check REQUIS par le Ruleset de main.
+    # Renommé, GitHub attendrait pour toujours l'ancien nom et bloquerait toutes les PR.
+    # (Le job fait désormais lint + tests + build ; seul le nom est resté.)
     name: Frontend — build
     runs-on: ubuntu-latest
 
@@ -52,15 +55,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node 20
+      # Node 24 : Vitest 5 et jsdom 31 exigent Node 22 au moins (T6a). Même version que
+      # l'étape de build du Dockerfile frontend.
+      - name: Setup Node 24
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Tests (Vitest)
+        run: npm test
 
       - name: Build
         run: npm run build

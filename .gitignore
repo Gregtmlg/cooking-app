@@ -36,3 +36,7 @@ frontend/public/themes/
 # Médias envoyés (T4d) : données de l'installation, jamais dans le dépôt.
 # En dev : backend/data/media/ ; en prod : /srv/data/cooking/media/ sur le serveur.
 backend/data/
+
+# Fichiers envoyés par Claude (application Claude desktop) : déposés ici par
+# l'application, ce ne sont jamais des fichiers du projet.
+Claude outputs/
