@@ -23,6 +23,10 @@
   max-width: 600px;
 }
 
+.card + .card {
+  margin-top: 1.25rem;
+}
+
 .sectionTitle {
   font-family: var(--font-serif);
   font-size: 1.3rem;

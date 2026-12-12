@@ -40,107 +40,89 @@
 }
 
 .header {
-    background-color: var(--color-dark);
-    padding: 1rem 2rem;
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap; /* mobile : l'en-tête passe à la ligne au lieu de déborder (J6a) */
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1.5rem;
+  position: relative;
+  z-index: 1; /* le menu déroulant passe au-dessus du contenu de la page */
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background-color: var(--color-dark);
+  padding: 0.75rem 2rem;
 }
 
 .logo {
-    font-family: var(--font-serif);
-    font-size: 1.3rem;
-    color: var(--color-light);
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  color: var(--color-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis; /* marque longue (« La cuisine des copains ») sur petit écran */
 }
 
 .nav {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
 }
 
 .navLink {
-    color:  var(--color-header-link);
-    font-size: 0.95rem;
-    transition: color 0.2s;
+  color: var(--color-header-link);
+  font-size: 0.95rem;
+  transition: color 0.2s;
 }
 
 .navLink:hover {
-    color: var(--color-light);
+  color: var(--color-light);
 }
 
-.main {
-    padding: 2rem;
-    max-width: 900px;
-    margin: 0 auto;
-}
-
-.session {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-}
-
-.profileLink {
+.newLink {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem 0.15rem 0.15rem;
-  transition: background-color 0.2s;
-}
-
-.profileLink:hover,
-.profileLink:focus-visible {
-  background-color: rgb(255 255 255 / 0.12);
-}
-
-.profileName {
-  color: var(--color-light);
-  font-size: 0.95rem;
-}
-
-.logoutButton {
-  font: inherit;
-  font-size: 0.9rem;
-  background: transparent;
+  gap: 0.35rem;
   color: var(--color-header-link);
+  font-size: 0.95rem;
   border: 0.5px solid var(--color-header-link);
-  border-radius: var(--radius-sm);
-  padding: 0.3rem 0.75rem;
-  cursor: pointer;
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
   transition: color 0.2s, border-color 0.2s;
 }
 
-.logoutButton:hover {
+.newLink:hover {
   color: var(--color-light);
   border-color: var(--color-light);
 }
-.themeLabel {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  color: var(--color-header-link);
-  font-size: 0.9rem;
+
+.main {
+  padding: 2rem;
+  max-width: 900px;
+  margin: 0 auto;
 }
 
-.themeSelect {
-  width: auto;
-  padding: 0.25rem 0.5rem;
-  font-size: 0.9rem;
-}
-
-/* Correctif MINIMAL du débordement mobile (J6a). La vraie solution — le menu déroulant
-   sur l'avatar — arrive avec le relooking v1 et remplacera cet en-tête. */
 @media (max-width: 640px) {
   .header {
-    padding: 0.75rem 1rem;
+    padding: 0.6rem 1rem;
+  }
+
+  .logo {
+    font-size: 1.1rem;
+  }
+
+  .nav {
+    gap: 0.75rem;
+  }
+
+  /* Sur téléphone, le « + » seul, dans un rond assez grand pour le doigt. */
+  .newLabel {
+    display: none;
+  }
+
+  .newLink {
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    font-size: 1.2rem;
   }
 
   .main {

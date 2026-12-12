@@ -1,7 +1,7 @@
 // src/pages/MyProfilePage.jsx
-// « Mon profil » (T4d J4b, décision R1) : ouverte par l'avatar de l'en-tête.
-// Aujourd'hui : la photo du profil CHOISI. Demain : code PIN, préférences, et des onglets
-// « Mes publications » / « Favoris » — la page est là pour les accueillir.
+// « Mon profil » (T4d J4b, décision R1) : ouverte par le menu de l'avatar et par la page
+// d'accueil. La photo du profil CHOISI, et le thème (déplacé de l'en-tête au relooking R1).
+// Plus tard : « Mes recettes » (R2), puis code PIN, préférences, favoris.
 //
 // Même déroulé que l'image d'une recette (J4a) : ImageField décrit le choix, rien ne part
 // avant « Enregistrer » (Q2) ; la photo est réduite dans le navigateur puis envoyée (Q1).
@@ -15,6 +15,7 @@ import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import ImageField from '../components/ImageField'
 import SubmitStatus from '../components/SubmitStatus'
+import ThemeSelect from '../components/ThemeSelect'
 import { applyImageChoice, hasImageChange, NO_IMAGE_CHANGE } from '../media/imageChoice'
 import styles from './MyProfilePage.module.css'
 
@@ -22,7 +23,7 @@ const MY_PHOTO = { upload: uploadMyPhoto, remove: removeMyPhoto }
 
 export default function MyProfilePage() {
   // Sous RequireProfile : profile n'est jamais null ici.
-  const { profile, refresh } = useAuth()
+  const { profile, themeOptions, refresh } = useAuth()
   const [choice, setChoice] = useState(NO_IMAGE_CHANGE)
   const [submitting, setSubmitting] = useState(false)
   const [step, setStep] = useState(null) // { label, progress } ou null
@@ -103,6 +104,20 @@ export default function MyProfilePage() {
           </div>
         </form>
       </section>
+
+      {/* Un seul thème possible (un groupe, ou aucun) : rien à choisir, rien à afficher. */}
+      {themeOptions.length >= 2 && (
+        <section className={styles.card} aria-labelledby="my-theme-title">
+          <h3 id="my-theme-title" className={styles.sectionTitle}>
+            Thème
+          </h3>
+          <p className={styles.hint}>
+            Vous faites partie de plusieurs groupes : choisissez les couleurs et le fond que
+            vous préférez.
+          </p>
+          <ThemeSelect id="my-theme" />
+        </section>
+      )}
     </div>
   )
 }
