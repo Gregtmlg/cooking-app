@@ -4,6 +4,7 @@ import { ROUTES } from '../routes'
 import { backdropOf } from '../theme/backdrop'
 import { brandOf } from '../theme/theme'
 import AvatarMenu from './AvatarMenu'
+import { pageWidthFor } from './pageWidth'
 import styles from './Layout.module.css'
 
 // En-tête des pages (relooking R1, décision L2) : la marque, « Recettes », « + » pour
@@ -48,7 +49,8 @@ function Layout() {
           <AvatarMenu key={pathname} />
         </nav>
       </header>
-      <main className={styles.main}>
+      {/* Largeur du contenu selon la page : lecture, large ou pleine (pageWidth.js). */}
+      <main className={styles.main} data-width={pageWidthFor(pathname)}>
         <Outlet />
       </main>
     </div>

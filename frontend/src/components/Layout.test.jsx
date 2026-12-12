@@ -112,6 +112,11 @@ describe('Layout', () => {
     expect(container.querySelector('[data-backdrop]')).toHaveAttribute('data-backdrop', 'sketch')
   })
 
+  it('largeur du contenu selon la page : large pour la liste des recettes', () => {
+    show()
+    expect(screen.getByRole('main')).toHaveAttribute('data-width', 'wide')
+  })
+
   it('« Se déconnecter » (dans le menu) appelle logout du contexte', async () => {
     const auth = authState()
     show(auth)
