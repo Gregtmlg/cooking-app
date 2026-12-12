@@ -13,3 +13,6 @@ dist/
 # Visuels d'accueil par thème (D6) : copie de dev, ignorée par Git. Second verrou :
 # même présents sur une machine qui construit l'image, ils n'y entrent pas.
 public/themes/
+
+# Rapport de couverture des tests : produit en local, inutile au build.
+coverage/
