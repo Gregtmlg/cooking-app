@@ -14,10 +14,12 @@
 // l'écran pendant la lecture ne relance rien, seul le cadrage change.
 
 import { useEffect, useRef, useState } from 'react'
+import { CHUTEAM_DIR, CHUTEAM_POSTER_URL } from '../theme/backdrop'
 import { hasPlayedThisTab, markPlayedThisTab } from '../theme/playOnce'
 import styles from './ChuTeamHero.module.css'
 
-const BASE = '/themes/chuteam/'
+// Adresses partagées avec le fond des pages (theme/backdrop.js).
+const BASE = CHUTEAM_DIR
 const PLAYED_KEY = 'cooking:hero-chuteam-played'
 
 function prefersReducedMotion() {
@@ -60,7 +62,7 @@ function ChuTeamHero() {
   const backdrop = (
     <div
       className={`${styles.backdrop} ${mode === 'poster' || playing ? styles.shown : ''}`}
-      style={{ backgroundImage: `url(${BASE}poster.webp)` }}
+      style={{ backgroundImage: `url(${CHUTEAM_POSTER_URL})` }}
       aria-hidden="true"
     />
   )
@@ -71,7 +73,7 @@ function ChuTeamHero() {
       <>
         {backdrop}
         <img
-          src={`${BASE}poster.webp`}
+          src={CHUTEAM_POSTER_URL}
           alt=""
           className={`${styles.hero} ${styles.shown}`}
           onError={() => setMode('none')}

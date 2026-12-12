@@ -26,20 +26,21 @@
    Une seule application, des PALETTES. Le thème actif est posé sur <html data-theme="…">
    à partir de session.theme.key (décidé par le serveur). Sans attribut : thème neutre.
    Tous les CSS Modules lisent var(--color-…) : ils suivent sans modification.
-   Palettes « neutre » et « chuteam » PROVISOIRES (en attente des graphistes). */
+   Palettes « neutre » et « chuteam » choisies le 12/12/2026 (relooking) ; les textes et
+   boutons y gardent un contraste d'au moins 4,5 contre leur fond. */
 
-/* Neutre — « Ardoise » (sans groupe, admin, pages de connexion) */
+/* Neutre — « Encre » (sans groupe, admin, pages de connexion) : gris bleuté, sobre */
 :root {
-  --color-dark:        #2F3A40;
-  --color-accent:      #3F6F7E;
-  --color-mid:         #C9D6DA;
-  --color-light:       #EAF0F1;
-  --color-background:  #F6F8F8;
+  --color-dark:        #1E232B;
+  --color-accent:      #465A70;
+  --color-mid:         #D2D9E1;
+  --color-light:       #E8EDF2;
+  --color-background:  #F6F8FA;
   --color-surface:     #FFFFFF;
-  --color-text:        #2F3A40;
-  --color-text-muted:  #6B7F86;
-  --color-border:      #D3DEE1;
-  --color-header-link: #9FB6BD;
+  --color-text:        #1E232B;
+  --color-text-muted:  #626F7E;
+  --color-border:      #D8DFE6;
+  --color-header-link: #A5B3C2;
 }
 
 /* Famille — « Terre & chaleur » (Dingé Kitchen) */
@@ -56,18 +57,19 @@
   --color-header-link: #C4957A;
 }
 
-/* ChuTeam — « Aubergine » (KitChuTeam) */
+/* ChuTeam — « Bleu nuit » (KitChuTeam) : tirée de l'image d'accueil — le bleu nuit du
+   premier plan, le sable des murs, le miel de la lumière de fin de journée (liens) */
 [data-theme="chuteam"] {
-  --color-dark:        #2B1B3D;
-  --color-accent:      #6D3FC0;
-  --color-mid:         #D9C8F2;
-  --color-light:       #F1EAFB;
-  --color-background:  #FAF7FD;
+  --color-dark:        #1B2433;
+  --color-accent:      #2F4A7A;
+  --color-mid:         #F0D2AE;
+  --color-light:       #F8EBDA;
+  --color-background:  #FCF8F3;
   --color-surface:     #FFFFFF;
-  --color-text:        #2B1B3D;
-  --color-text-muted:  #7D6A99;
-  --color-border:      #E0D3F2;
-  --color-header-link: #B79BE0;
+  --color-text:        #1B2433;
+  --color-text-muted:  #6E6458;
+  --color-border:      #E6D8C6;
+  --color-header-link: #E8B877;
 }
 
 /* ── Reset ── */

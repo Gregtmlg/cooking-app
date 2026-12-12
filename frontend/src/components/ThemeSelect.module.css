@@ -1,0 +1,12 @@
+.label {
+  margin-bottom: 0.4rem;
+}
+
+.select {
+  max-width: 20rem;
+}
+
+.error {
+  color: var(--color-accent);
+  margin-top: 0.5rem;
+}

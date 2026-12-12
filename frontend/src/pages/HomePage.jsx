@@ -5,11 +5,12 @@ import { brandOf } from '../theme/theme'
 import { ROUTES } from '../routes'
 import styles from './HomePage.module.css'
 
+// Entrées du menu d'accueil (décision L2 du 12/12/2026 : « Mon profil » remplace les
+// entrées grisées « Favoris » et « Recommandations »). Le mécanisme `available: false`
+// (entrée grisée, badge « bientôt ») reste prêt pour une destination future.
 const navItems = [
     {label: 'Recettes', to: ROUTES.recipes, available: true},
-    // Destinations futures : pas encore des routes, `to` ne sert que de clé de liste.
-    {label: 'Favoris', to: '/favorites', available: false},
-    {label: 'Recommendations', to: '/recommendations', available: false},
+    {label: 'Mon profil', to: ROUTES.myProfile, available: true},
 ]
 
 
