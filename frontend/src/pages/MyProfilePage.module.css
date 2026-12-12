@@ -72,3 +72,16 @@
   font-size: 0.9rem;
   margin-top: 0.5rem;
 }
+
+.recipes {
+  margin-top: 2rem;
+}
+
+.recipes .sectionTitle {
+  margin-bottom: 1rem;
+}
+
+.inlineLink {
+  color: var(--color-accent);
+  text-decoration: underline;
+}

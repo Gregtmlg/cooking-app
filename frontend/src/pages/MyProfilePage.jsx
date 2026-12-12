@@ -1,22 +1,30 @@
 // src/pages/MyProfilePage.jsx
 // « Mon profil » (T4d J4b, décision R1) : ouverte par le menu de l'avatar et par la page
-// d'accueil. La photo du profil CHOISI, et le thème (déplacé de l'en-tête au relooking R1).
-// Plus tard : « Mes recettes » (R2), puis code PIN, préférences, favoris.
+// d'accueil. La photo du profil CHOISI, le thème (déplacé de l'en-tête au relooking R1) et
+// « Mes recettes » (R2). Plus tard : code PIN, préférences, favoris.
+//
+// « Mes recettes » (décision L3) : la liste déjà renvoyée par le serveur (recettes VISIBLES
+// par ce profil), filtrée ici sur l'auteur. Complet, car un propriétaire voit toujours ses
+// propres recettes ; provisoire, comme la recherche, jusqu'à l'épopée B.
 //
 // Même déroulé que l'image d'une recette (J4a) : ImageField décrit le choix, rien ne part
 // avant « Enregistrer » (Q2) ; la photo est réduite dans le navigateur puis envoyée (Q1).
 // Après l'envoi, on RELIT la session : c'est elle qui porte l'adresse de la photo, et
 // l'en-tête la lit là. Nouvelle photo = nouvelle adresse (`?v=`) : l'avatar se recharge.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import { removeMyPhoto, uploadMyPhoto } from '../api/profiles'
+import { getRecipes } from '../api/recipes'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import ImageField from '../components/ImageField'
+import RecipeGrid from '../components/RecipeGrid'
 import SubmitStatus from '../components/SubmitStatus'
 import ThemeSelect from '../components/ThemeSelect'
 import { applyImageChoice, hasImageChange, NO_IMAGE_CHANGE } from '../media/imageChoice'
+import { ROUTES } from '../routes'
 import styles from './MyProfilePage.module.css'
 
 const MY_PHOTO = { upload: uploadMyPhoto, remove: removeMyPhoto }
@@ -29,6 +37,23 @@ export default function MyProfilePage() {
   const [step, setStep] = useState(null) // { label, progress } ou null
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
+  // Mes recettes : null tant que la liste n'est pas arrivée.
+  const [myRecipes, setMyRecipes] = useState(null)
+  const [recipesError, setRecipesError] = useState(null)
+
+  useEffect(() => {
+    let ignore = false
+    getRecipes()
+      .then((recipes) => {
+        if (!ignore) setMyRecipes(recipes.filter((recipe) => recipe.author?.id === profile.id))
+      })
+      .catch((err) => {
+        if (!ignore) setRecipesError(errorMessage(err, 'Vos recettes n’ont pas pu être chargées.'))
+      })
+    return () => {
+      ignore = true
+    }
+  }, [profile.id])
 
   function handleChange(next) {
     setChoice(next)
@@ -118,6 +143,27 @@ export default function MyProfilePage() {
           <ThemeSelect id="my-theme" />
         </section>
       )}
+
+      <section className={styles.recipes} aria-labelledby="my-recipes-title">
+        <h3 id="my-recipes-title" className={styles.sectionTitle}>
+          Mes recettes{myRecipes && myRecipes.length > 0 ? ` (${myRecipes.length})` : ''}
+        </h3>
+        {recipesError && (
+          <p className={styles.error} role="alert">
+            {recipesError}
+          </p>
+        )}
+        {!recipesError && myRecipes === null && <p className={styles.hint}>Chargement…</p>}
+        {myRecipes?.length === 0 && (
+          <p className={styles.hint}>
+            Vous n'avez encore publié aucune recette.{' '}
+            <Link className={styles.inlineLink} to={ROUTES.recipeNew}>
+              Créer une recette
+            </Link>
+          </p>
+        )}
+        {myRecipes?.length > 0 && <RecipeGrid recipes={myRecipes} />}
+      </section>
     </div>
   )
 }
