@@ -6,6 +6,7 @@ import Avatar from '../components/Avatar'
 import Dialog from '../components/Dialog'
 import NotFound from '../components/NotFound'
 import ServingsStepper from '../components/ServingsStepper'
+import { formatDuration } from '../recipes/durations'
 import { displayQuantity, personsLabel } from '../recipes/servings'
 import { splitSteps } from '../recipes/steps'
 import { ROUTES } from '../routes'
@@ -99,6 +100,8 @@ function RecipeDetail() {
   // Deux colonnes sur grand écran (R4b) : ingrédients à gauche, étapes à droite. Sans
   // étapes, une seule colonne (sinon les ingrédients resteraient dans un tiers de page).
   const twoColumns = steps.length > 0
+  const prepTime = formatDuration(recipe.prep_time)
+  const cookTime = formatDuration(recipe.cook_time)
 
   // Le réglage des personnes n'a de sens qu'avec un nombre de personnes ET au moins une
   // quantité à recalculer. Sinon, le nombre (s'il existe) reste dans la ligne d'infos.
@@ -137,8 +140,10 @@ function RecipeDetail() {
         </div>
 
         <div className={styles.meta}>
-          {recipe.prep_time && <span>Préparation : {recipe.prep_time} min</span>}
-          {recipe.cook_time && <span>Cuisson : {recipe.cook_time} min</span>}
+          {/* Durées (13/12/2026) : en heures au-delà de 90 min ; une durée nulle n'est pas
+              affichée (avant, `0 && …` laissait un « 0 » isolé à l'écran). */}
+          {prepTime && <span>Préparation : {prepTime}</span>}
+          {cookTime && <span>Cuisson : {cookTime}</span>}
           {original && !canScale && <span>{personsLabel(original)}</span>}
         </div>
 

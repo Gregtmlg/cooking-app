@@ -60,8 +60,10 @@ describe('RecipeCreate', () => {
     await fill(user, field('description'), 'Beurre et sucre.')
     // Instructions en étapes (feat/recipe-steps) : la 1re étape remplace l'ancien champ unique.
     await fill(user, screen.getByRole('textbox', { name: 'Étape 1' }), 'Feuilleter.')
-    await fill(user, field('prep_time'), '40')
-    await fill(user, field('cook_time'), '35')
+    // Durées en heures et minutes (feat/recipe-durations) : 1 h 10 et 35 min.
+    await fill(user, field('prep_time_hours'), '1')
+    await fill(user, field('prep_time_minutes'), '10')
+    await fill(user, field('cook_time_minutes'), '35')
     await fill(user, field('servings'), '8')
     // 1re ligne : complète ; on en ajoute deux, la 3e reste vide (filtrée à l'envoi).
     await fill(user, all('ingredient_name')[0], '  Beurre Demi-Sel ')
@@ -76,7 +78,7 @@ describe('RecipeCreate', () => {
       title: 'Kouign-amann',
       description: 'Beurre et sucre.',
       instructions: 'Feuilleter.',
-      prep_time: 40,
+      prep_time: 70, // envoyé en minutes
       cook_time: 35,
       servings: 8,
       ingredients: [

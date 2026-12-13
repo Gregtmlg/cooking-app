@@ -23,6 +23,7 @@
 import { useId, useMemo, useState } from 'react'
 import AudienceSelect from '../components/AudienceSelect'
 import Combobox from '../components/Combobox'
+import DurationField from '../components/DurationField'
 import ImageField from '../components/ImageField'
 import StepsField from '../components/StepsField'
 import SubmitStatus from '../components/SubmitStatus'
@@ -46,6 +47,7 @@ export default function RecipeForm({
   // `initialValues` n'est lu qu'au premier affichage : la page ne monte le formulaire
   // qu'une fois ses données chargées (modification), ou vierge (création).
   const [fields, setFields] = useState(initialValues.fields)
+  const [durations, setDurations] = useState(initialValues.durations)
   const [ingredients, setIngredients] = useState(initialValues.ingredients)
   const [steps, setSteps] = useState(initialValues.steps)
   const [audience, setAudience] = useState(initialValues.audience)
@@ -85,7 +87,7 @@ export default function RecipeForm({
     setError(null)
     setStep({ label: 'Enregistrement de la recette…', progress: null })
     const failure = await onSave({
-      data: toRecipePayload({ fields, ingredients, steps, audience }),
+      data: toRecipePayload({ fields, durations, ingredients, steps, audience }),
       imageChoice,
       onStep: (label, progress) => setStep({ label, progress }),
     })
@@ -217,27 +219,19 @@ export default function RecipeForm({
           <StepsField value={steps} onChange={setSteps} />
         </fieldset>
 
-        <div className={styles.field}>
-          <label htmlFor={fieldId('prep_time')}>Temps de préparation (min)</label>
-          <input
-            id={fieldId('prep_time')}
-            type="number"
-            name="prep_time"
-            value={fields.prep_time}
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className={styles.field}>
-          <label htmlFor={fieldId('cook_time')}>Temps de cuisson (min)</label>
-          <input
-            id={fieldId('cook_time')}
-            type="number"
-            name="cook_time"
-            value={fields.cook_time}
-            onChange={handleChange}
-          />
-        </div>
+        {/* Durées en heures ET minutes (13/12/2026) ; converties en minutes à l'envoi. */}
+        <DurationField
+          legend="Temps de préparation"
+          name="prep_time"
+          value={durations.prep_time}
+          onChange={(value) => setDurations({ ...durations, prep_time: value })}
+        />
+        <DurationField
+          legend="Temps de cuisson"
+          name="cook_time"
+          value={durations.cook_time}
+          onChange={(value) => setDurations({ ...durations, cook_time: value })}
+        />
 
         <div className={styles.field}>
           <label htmlFor={fieldId('servings')}>Portions</label>

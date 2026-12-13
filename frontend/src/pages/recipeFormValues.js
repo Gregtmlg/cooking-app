@@ -5,15 +5,19 @@
 // Fonctions pures, sans React : testées seules (recipeFormValues.test.js).
 
 import { fromApiAudience, toApiAudience } from '../api/recipes'
+import { joinMinutes, splitMinutes } from '../recipes/durations'
 import { joinSteps, splitSteps } from '../recipes/steps'
 
 const EMPTY_INGREDIENT = { ingredient_name: '', quantity: '', unit: '' }
+const EMPTY_DURATION = { hours: '', minutes: '' }
 
 // Formulaire vierge (création). Audience : « Moi uniquement » présélectionné — la même règle
 // que le serveur, mais AFFICHÉE. Instructions : une étape vide, prête à remplir.
 export function emptyRecipeValues() {
   return {
-    fields: { title: '', description: '', prep_time: '', cook_time: '', servings: '' },
+    fields: { title: '', description: '', servings: '' },
+    // Durées (13/12/2026) : saisies en heures ET minutes, envoyées en minutes.
+    durations: { prep_time: { ...EMPTY_DURATION }, cook_time: { ...EMPTY_DURATION } },
     ingredients: [{ ...EMPTY_INGREDIENT }],
     steps: [''],
     audience: ['private'],
@@ -31,9 +35,12 @@ export function valuesFromRecipe(recipe) {
     fields: {
       title: recipe.title,
       description: recipe.description ?? '',
-      prep_time: recipe.prep_time ?? '',
-      cook_time: recipe.cook_time ?? '',
       servings: recipe.servings ?? '',
+    },
+    // Minutes de la base → heures et minutes (150 → 2 h 30).
+    durations: {
+      prep_time: splitMinutes(recipe.prep_time),
+      cook_time: splitMinutes(recipe.cook_time),
     },
     // Format API { ingredient: { name }, quantity, unit } → format du formulaire.
     ingredients:
@@ -53,13 +60,14 @@ export function valuesFromRecipe(recipe) {
 // Valeurs du formulaire → corps de la requête. Les puces d'audience sont traduites par
 // api/recipes.js, seule couche qui connaît la forme JSON de l'audience.
 export function toRecipePayload(values) {
-  const { fields, ingredients, steps, audience } = values
+  const { fields, durations, ingredients, steps, audience } = values
   return {
     ...fields,
     // Étapes → texte, une par ligne ; aucune étape → '' (accepté par le serveur).
     instructions: joinSteps(steps),
-    prep_time: fields.prep_time ? parseInt(fields.prep_time) : null,
-    cook_time: fields.cook_time ? parseInt(fields.cook_time) : null,
+    // Heures + minutes → minutes (D2 : les deux champs s'additionnent) ; rien → null (D3).
+    prep_time: joinMinutes(durations.prep_time.hours, durations.prep_time.minutes),
+    cook_time: joinMinutes(durations.cook_time.hours, durations.cook_time.minutes),
     servings: fields.servings ? parseInt(fields.servings) : null,
     // Lignes vides écartées ; noms nettoyés et en minuscules ; quantité en nombre
     // (un <input> rend toujours du texte) ; unité vide → null.
