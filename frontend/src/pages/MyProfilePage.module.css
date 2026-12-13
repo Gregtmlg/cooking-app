@@ -45,20 +45,9 @@
   gap: 1.25rem;
 }
 
+/* Bouton : apparence commune (styles/buttons.module.css, R4a). */
 .submitButton {
-  background-color: var(--color-accent);
-  color: var(--color-light);
-  border: none;
-  border-radius: var(--radius-md);
-  padding: 0.75rem 1.5rem;
-  cursor: pointer;
-  width: auto;
-  font-size: 1rem;
-}
-
-.submitButton:disabled {
-  opacity: 0.5;
-  cursor: default;
+  composes: primary from '../styles/buttons.module.css';
 }
 
 .error {

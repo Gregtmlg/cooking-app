@@ -3,6 +3,7 @@ import { generatePath, useParams, useNavigate, Link } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import { getRecipe, deleteRecipe } from '../api/recipes'
 import Avatar from '../components/Avatar'
+import Dialog from '../components/Dialog'
 import { splitSteps } from '../recipes/steps'
 import { ROUTES } from '../routes'
 import styles from './RecipeDetail.module.css'
@@ -27,6 +28,12 @@ function RecipeDetail() {
   const [recipe, setRecipe] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  // Suppression (R4a, décision P6) : le dialogue du site plutôt que window.confirm (fenêtre
+  // grise du navigateur, hors thème). Un refus du serveur s'affiche DANS le dialogue : la
+  // page reste là, on peut annuler.
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
 
   useEffect(() => {
     // Drapeau `ignore` : une réponse arrivée après qu'on a quitté la page (ou changé de
@@ -52,15 +59,19 @@ function RecipeDetail() {
 
   const steps = splitSteps(recipe.instructions)
 
-  async function handleDelete() {
-    const confirmed = window.confirm('Êtes-vous sûr de vouloir supprimer cette recette ?')
-    if (confirmed) {
-      try {
-        await deleteRecipe(id)
-        navigate(ROUTES.recipes)
-      } catch (err) {
-        setError(errorMessage(err))
-      }
+  function openDeleteDialog() {
+    setDeleteError(null)
+    setConfirmingDelete(true)
+  }
+
+  async function confirmDelete() {
+    setDeleting(true)
+    try {
+      await deleteRecipe(id)
+      navigate(ROUTES.recipes)
+    } catch (err) {
+      setDeleteError(errorMessage(err))
+      setDeleting(false)
     }
   }
 
@@ -143,8 +154,24 @@ function RecipeDetail() {
         {recipe.can_edit && (
           <div className={styles.actions}>
             <Link to={generatePath(ROUTES.recipeEdit, { id })} className={styles.editButton}>Modifier</Link>
-            <button onClick={handleDelete} className={styles.deleteButton}>Supprimer</button>
+            <button type="button" onClick={openDeleteDialog} className={styles.deleteButton}>
+              Supprimer
+            </button>
           </div>
+        )}
+
+        {confirmingDelete && (
+          <Dialog
+            title="Supprimer la recette ?"
+            error={deleteError}
+            onSubmit={confirmDelete}
+            onCancel={() => setConfirmingDelete(false)}
+            submitLabel="Supprimer"
+            busy={deleting}
+            danger
+          >
+            <p>« {recipe.title} » sera supprimée définitivement.</p>
+          </Dialog>
         )}
       </div>
     </div>

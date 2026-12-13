@@ -69,11 +69,5 @@
 }
 
 .logout {
-  font: inherit;
-  font-size: 0.9rem;
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  text-decoration: underline;
-  cursor: pointer;
-}
+  composes: quiet from '../styles/buttons.module.css';
+}

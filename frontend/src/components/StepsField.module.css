@@ -38,27 +38,14 @@
   resize: vertical;
 }
 
+/* Boutons : apparence commune (styles/buttons.module.css, R4a). */
 .remove {
-  background-color: transparent;
-  color: var(--color-accent);
-  border: 0.5px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  width: 2.25rem;
-  height: 2.25rem;
+  composes: neutral icon from '../styles/buttons.module.css';
   margin-top: 0.2rem;
-  font-size: 1.2rem;
-  line-height: 1;
-  cursor: pointer;
 }
 
 .add {
-  background-color: transparent;
-  color: var(--color-accent);
-  border: 0.5px solid var(--color-accent);
-  border-radius: var(--radius-md);
-  padding: 0.5rem 1rem;
-  cursor: pointer;
-  width: auto;
+  composes: secondary from '../styles/buttons.module.css';
   margin-top: 0.75rem;
 }
 

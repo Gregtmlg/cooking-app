@@ -54,29 +54,13 @@
   margin-top: var(--space-xs);
 }
 
+/* Boutons : apparence commune (styles/buttons.module.css, R4a). */
 .submit {
-  font: inherit;
-  background-color: var(--color-accent);
-  color: var(--color-light);
-  border: none;
-  border-radius: var(--radius-md);
-  padding: 0.75rem 1.5rem;
-  cursor: pointer;
-}
-
-.submit:disabled {
-  opacity: 0.6;
-  cursor: wait;
+  composes: primary from '../styles/buttons.module.css';
 }
 
 /* Action secondaire discrète (déconnexion, annulation) */
 .secondary {
-  font: inherit;
-  font-size: 0.9rem;
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  text-decoration: underline;
-  cursor: pointer;
+  composes: quiet from '../styles/buttons.module.css';
   align-self: center;
 }

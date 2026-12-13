@@ -36,34 +36,15 @@
   margin-top: var(--space-lg);
 }
 
-.cancel,
-.submit {
-  font: inherit;
-  font-size: 0.95rem;
-  padding: 0.45rem 1rem;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
+/* Boutons : apparence commune (styles/buttons.module.css, R4a). */
 .cancel {
-  background: transparent;
-  color: var(--color-text-muted);
-  border: 0.5px solid var(--color-border);
+  composes: neutral from '../styles/buttons.module.css';
 }
 
 .submit {
-  background-color: var(--color-accent);
-  color: var(--color-surface);
-  border: 0.5px solid var(--color-accent);
+  composes: primary from '../styles/buttons.module.css';
 }
 
-.danger {
-  background-color: var(--color-dark);
-  border-color: var(--color-dark);
-}
-
-.cancel:disabled,
-.submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.dangerSubmit {
+  composes: dangerSolid from '../styles/buttons.module.css';
 }
