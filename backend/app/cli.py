@@ -16,6 +16,7 @@ from app.services.account_service import (
 from app.services.group_service import (
     GroupServiceError,
     add_profile_to_group,
+    create_group,
     remove_profile_from_group,
 )
 from app.services.inventory_service import get_inventory
@@ -102,6 +103,25 @@ def reset_password_cmd(
             fg=typer.colors.GREEN,
         )
     except (AccountServiceError, SystemAccountProtected) as e:
+        typer.secho(f"✗ {e}", fg=typer.colors.RED)
+        raise typer.Exit(code=1) from None
+    finally:
+        db.close()
+
+
+@cli.command("create-group")
+def create_group_cmd(
+    name: str = typer.Option(..., help="Nom affiché du groupe (l'identifiant en est dérivé)."),
+):
+    """Crée un groupe sans thème (même service que le back-office web)."""
+    db = SessionLocal()
+    try:
+        group = create_group(db, name)
+        typer.secho(
+            f"✓ Groupe « {group.name} » créé (identifiant « {group.slug} »).",
+            fg=typer.colors.GREEN,
+        )
+    except GroupServiceError as e:
         typer.secho(f"✗ {e}", fg=typer.colors.RED)
         raise typer.Exit(code=1) from None
     finally:

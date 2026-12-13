@@ -2,7 +2,7 @@
 // (vite.config.js) : le résultat est le même sur le PC et en CI.
 
 import { describe, expect, it } from 'vitest'
-import { formatDate, groupNames, purgeMessage } from './format'
+import { formatDate, groupNames, groupSlugPreview, purgeMessage } from './format'
 
 describe('formatDate', () => {
   it('lit une date SANS fuseau comme de l’UTC (dette des dates naïves du backend)', () => {
@@ -58,5 +58,21 @@ describe('purgeMessage', () => {
     expect(
       purgeMessage('Compte « leo »', { recipes_reassigned: 1, account_deleted: true }, false),
     ).toBe('Compte « leo » purgé : 1 recette(s) transférée(s) à Système.')
+  })
+})
+
+// ⚠️ Même table que backend/tests/test_group_creation.py (SLUG_CASES) : l'aperçu doit
+// annoncer l'identifiant que le serveur créera.
+describe('groupSlugPreview', () => {
+  it.each([
+    ['Cousins Bretons', 'cousins-bretons'],
+    ['Œufs & Cie', 'oeufs-cie'],
+    ['  Les   Copains  ', 'les-copains'],
+    ['Équipe n°2', 'equipe-n-2'],
+    ['Straße', 'strasse'],
+    ['Cousîns', 'cousins'],
+    ['!!!', ''],
+  ])('« %s » → « %s »', (name, slug) => {
+    expect(groupSlugPreview(name)).toBe(slug)
   })
 })

@@ -37,6 +37,15 @@ class GroupEntryRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class GroupCreate(BaseModel):
+    """Seulement un nom : l'identifiant en est dérivé par le serveur (GR2), et un groupe
+    créé ici n'a ni thème ni marque (GR4) — tout autre champ est refusé (422)."""
+
+    name: str
+
+    model_config = {"extra": "forbid"}
+
+
 class InventoryRead(BaseModel):
     accounts: list[AccountEntryRead]
     groups: list[GroupEntryRead]

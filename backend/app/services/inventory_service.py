@@ -78,10 +78,15 @@ def account_entry(a: Account) -> AccountEntry:
     )
 
 
+def group_entry(g: Group) -> GroupEntry:
+    """Constat d'un groupe (inventaire ET réponse à sa création)."""
+    return GroupEntry(slug=g.slug, name=g.name, members=len(g.profiles))
+
+
 def get_inventory(db: Session) -> Inventory:
     accounts = db.scalars(select(Account).order_by(Account.id)).all()
     groups = db.scalars(select(Group).order_by(Group.id)).all()
     return Inventory(
         accounts=[account_entry(a) for a in accounts],
-        groups=[GroupEntry(slug=g.slug, name=g.name, members=len(g.profiles)) for g in groups],
+        groups=[group_entry(g) for g in groups],
     )

@@ -19,6 +19,8 @@ from app.schemas.admin import (
     AccountCreate,
     AccountEntryRead,
     AdminRecipeRead,
+    GroupCreate,
+    GroupEntryRead,
     InventoryRead,
     OwnerChange,
     OwnerRead,
@@ -50,8 +52,20 @@ from app.services.account_service import (
     SelfDeactivationForbidden,
     UsernameAlreadyExists,
 )
-from app.services.group_service import AlreadyInGroup, GroupNotFound, GroupServiceError, NotInGroup
-from app.services.inventory_service import account_entry, get_inventory, profile_entry
+from app.services.group_service import (
+    AlreadyInGroup,
+    GroupAlreadyExists,
+    GroupNotFound,
+    GroupServiceError,
+    InvalidGroupName,
+    NotInGroup,
+)
+from app.services.inventory_service import (
+    account_entry,
+    get_inventory,
+    group_entry,
+    profile_entry,
+)
 from app.services.media_service import ImageTooLarge, MediaError, UnsupportedImage
 from app.services.recipe_service import NewOwnerNotFound, RecipeServiceError
 from app.services.system_service import SystemAccountProtected
@@ -69,6 +83,7 @@ _HTTP_STATUS: dict[type[Exception], int] = {
     ProvisionalPasswordPending: status.HTTP_409_CONFLICT,
     AlreadyInGroup: status.HTTP_409_CONFLICT,
     NotInGroup: status.HTTP_409_CONFLICT,
+    GroupAlreadyExists: status.HTTP_409_CONFLICT,
     ProfileAlreadyDeactivated: status.HTTP_409_CONFLICT,
     ProfileNotDeactivated: status.HTTP_409_CONFLICT,
     SelfDeactivationForbidden: status.HTTP_409_CONFLICT,  # anti-verrouillage
@@ -78,6 +93,7 @@ _HTTP_STATUS: dict[type[Exception], int] = {
     PurgeConfirmationMismatch: status.HTTP_422_UNPROCESSABLE_CONTENT,
     InvalidPassword: status.HTTP_422_UNPROCESSABLE_CONTENT,
     InvalidProfileName: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    InvalidGroupName: status.HTTP_422_UNPROCESSABLE_CONTENT,  # vide, trop long, réservé
     GroupNotFound: status.HTTP_422_UNPROCESSABLE_CONTENT,  # groupe nommé dans le CORPS
     NewOwnerNotFound: status.HTTP_422_UNPROCESSABLE_CONTENT,
     ImageTooLarge: status.HTTP_413_CONTENT_TOO_LARGE,  # photo de profil (T4d J3)
@@ -220,6 +236,30 @@ def add_profile(account_id: int, payload: ProfileCreate, db: DbSession, admin: A
             group=payload.group,
         )
         return profile_entry(profile)
+
+
+# --- Groupes ------------------------------------------------------------------------------
+# Création seulement (GR1) : ni renommage ni suppression. Un groupe créé n'a pas de thème
+# (GR4) et naît vide ; ses membres s'ajoutent par la route suivante (GR5).
+
+
+@router.post("/groups", response_model=GroupEntryRead, status_code=status.HTTP_201_CREATED)
+def create_group(payload: GroupCreate, db: DbSession, admin: AdminAccount):
+    # `group_name` et non `name` : `name` est un attribut réservé des LogRecord (nom du
+    # logger) — le passer dans `extra` lève une KeyError.
+    with _audited("group_created", admin, group_name=payload.name):
+        try:
+            group = group_service.create_group(db, payload.name)
+        except _DOMAIN_ERRORS as e:
+            raise _http_error(e) from None
+        _audit(
+            "admin.group_created",
+            admin,
+            group_id=group.id,
+            group=group.slug,
+            group_name=group.name,
+        )
+        return group_entry(group)
 
 
 @router.put("/profiles/{profile_id}/groups/{slug}", response_model=ProfileEntryRead)

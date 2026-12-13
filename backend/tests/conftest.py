@@ -54,7 +54,9 @@ def db_session():
 @pytest.fixture
 def chuteam_group(db_session):
 
-    group = Group(slug="chuteam", name="ChuTeam")
+    # Comme en prod (migration f7829f748969) : chuteam porte un thème. Depuis GR4
+    # (13/12/2026), un groupe SANS thème ne donne plus de thème à ses membres.
+    group = Group(slug="chuteam", name="ChuTeam", theme="chuteam", brand_name="KitChuTeam")
     db_session.add(group)
     db_session.commit()
     return group

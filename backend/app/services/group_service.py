@@ -1,4 +1,8 @@
+import re
+import unicodedata
+
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.group import Group
@@ -17,6 +21,12 @@ class AlreadyInGroup(GroupServiceError): ...
 
 
 class NotInGroup(GroupServiceError): ...
+
+
+class InvalidGroupName(GroupServiceError): ...
+
+
+class GroupAlreadyExists(GroupServiceError): ...
 
 
 def get_group_by_slug(db: Session, slug: str) -> Group:
@@ -54,23 +64,92 @@ def remove_profile_from_group(db: Session, profile: Profile, group_slug: str) ->
     return group
 
 
+# --- Création (back-office, 13/12/2026 — décisions GR1–GR7) --------------------------------
+
+MAX_GROUP_NAME_LENGTH = 50
+
+# Slugs interdits : le sélecteur d'audience du front range « Tous » et « Moi uniquement »
+# sous les clés 'all' et 'private', À CÔTÉ des slugs de groupes (AudienceSelect.jsx).
+# Un groupe nommé ainsi se confondrait avec eux.
+RESERVED_GROUP_SLUGS = frozenset({"all", "private"})
+
+# Ligatures : Unicode ne les décompose pas (même table que search/textSearch.js).
+_LIGATURES = str.maketrans({"œ": "oe", "æ": "ae", "ß": "ss"})
+
+
+def clean_group_name(raw: str) -> str:
+    """Nom affiché : forme Unicode canonique (NFC), espaces simplifiés. Casse conservée."""
+    return " ".join(unicodedata.normalize("NFC", raw).split())
+
+
+def group_slug(name: str) -> str:
+    """Identifiant dérivé du nom (GR2) : minuscules, sans accents, ligatures dépliées,
+    uniquement [a-z0-9-]. « Œufs & Cie » → « oeufs-cie ». Peut être vide (« !!! »).
+
+    ⚠️ Le front en affiche un APERÇU avec la même règle (pages/admin/format.js) : une
+    modification ici se reporte là-bas. Le serveur reste seul juge (c'est lui qui crée).
+    """
+    text = unicodedata.normalize("NFD", name.lower())
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    text = text.translate(_LIGATURES)
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+
+
+def create_group(db: Session, name: str) -> Group:
+    """Crée un groupe SANS thème ni marque (GR4), vide de membres (GR5).
+
+    Doublons refusés par l'identifiant (GR3) : « Cousins », « cousins » et « Cousîns »
+    sont le même groupe. L'index unique sur `groups.slug` est la garantie structurelle ;
+    la vérification préalable ne sert qu'à donner un message clair.
+    """
+    name = clean_group_name(name)
+    if not name:
+        raise InvalidGroupName("Le nom du groupe est vide.")
+    if len(name) > MAX_GROUP_NAME_LENGTH:
+        raise InvalidGroupName(f"Le nom du groupe fait plus de {MAX_GROUP_NAME_LENGTH} caractères.")
+    slug = group_slug(name)
+    if not slug:
+        raise InvalidGroupName("Le nom doit contenir au moins une lettre ou un chiffre.")
+    if slug in RESERVED_GROUP_SLUGS:
+        raise InvalidGroupName(f"« {name} » est un nom réservé : choisissez-en un autre.")
+
+    existing = db.scalar(select(Group).where(Group.slug == slug))
+    if existing is not None:
+        raise GroupAlreadyExists(
+            f"Le groupe « {existing.name} » existe déjà (identifiant « {slug} »)."
+        )
+
+    group = Group(name=name, slug=slug, theme=None, brand_name=None)
+    db.add(group)
+    try:
+        db.commit()
+    except IntegrityError:  # création simultanée : l'index unique a tranché
+        db.rollback()
+        raise GroupAlreadyExists(f"Le groupe « {name} » existe déjà.") from None
+    return group
+
+
 # --- Thème -------------------------------------------------------------------------
 
 
 def theme_options(profile: Profile) -> list[Group]:
-    """Thèmes entre lesquels ce profil peut choisir : ses groupes, par ancienneté (id).
+    """Thèmes entre lesquels ce profil peut choisir : ses groupes QUI ONT UN THÈME, par
+    ancienneté (id).
 
-    L'admin et les profils sans groupe n'ont pas de choix (thème neutre).
+    L'admin et les profils sans groupe n'ont pas de choix (thème neutre). Un groupe sans
+    thème (créé depuis le back-office, GR4) n'est jamais proposé et ne devient jamais le
+    thème d'un profil : un profil qui n'appartient qu'à de tels groupes reste en neutre.
     """
     if profile.account.is_admin:
         return []
-    return sorted(profile.groups, key=lambda group: group.id)
+    themed = (group for group in profile.groups if group.theme is not None)
+    return sorted(themed, key=lambda group: group.id)
 
 
 def theme_for(profile: Profile) -> Group | None:
     """ARBITRE UNIQUE du thème (principe 8). None → thème neutre.
 
-    1. admin ou sans groupe → neutre ;
+    1. admin, sans groupe ou sans groupe À THÈME → neutre ;
     2. choix du profil, s'il est TOUJOURS membre de ce groupe ;
     3. sinon le premier groupe par ancienneté (id) — jamais l'ordre d'insertion.
     """

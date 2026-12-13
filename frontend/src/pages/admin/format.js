@@ -1,6 +1,8 @@
 // src/pages/admin/format.js
 // Petites fonctions d'AFFICHAGE du back-office (aucune règle métier ici).
 
+import { normalizeText } from '../../search/textSearch'
+
 // Le backend stocke des dates naïves en UTC (dette notée en T4a J3) : sans « Z »,
 // le navigateur les lirait comme une heure locale, avec une heure d'écart.
 export function formatDate(iso) {
@@ -24,4 +26,16 @@ export function purgeMessage(subject, result, mentionAccount = true) {
   const account =
     mentionAccount && result.account_deleted ? ' Le compte, devenu vide, a été supprimé.' : ''
   return `${subject} purgé : ${recipes}.${account}`
+}
+
+// APERÇU de l'identifiant d'un nouveau groupe, montré dans le dialogue de création (GR6).
+// Copie de group_service.group_slug (serveur) : minuscules, sans accents, ligatures
+// dépliées (normalizeText), puis tout ce qui n'est pas [a-z0-9] devient un tiret.
+// Le SERVEUR reste seul juge : c'est lui qui crée, refuse un doublon ou un nom réservé,
+// et le message final affiche l'identifiant qu'IL a renvoyé. Les mêmes exemples sont
+// testés des deux côtés (format.test.js, test_group_creation.py).
+export function groupSlugPreview(name) {
+  return normalizeText(name)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
 }

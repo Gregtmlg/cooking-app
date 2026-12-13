@@ -64,8 +64,8 @@ def test_cannot_choose_unknown_group(db_session, world):
 
 def test_me_exposes_theme(auth_client):
     data = auth_client.get("/api/v1/auth/me").json()
-    # Louise est dans chuteam (fixture sans clé de thème ni libellé).
-    assert data["theme"] == {"slug": "chuteam", "key": None, "brand": None}
+    # Louise est dans chuteam (fixture avec thème et marque, comme en prod).
+    assert data["theme"] == {"slug": "chuteam", "key": "chuteam", "brand": "KitChuTeam"}
     assert len(data["theme_options"]) == 1
 
 

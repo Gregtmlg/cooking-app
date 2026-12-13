@@ -4,7 +4,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { addToGroup, getInventory, removeFromGroup } from '../../api/admin'
+import { addToGroup, createGroup, getInventory, removeFromGroup } from '../../api/admin'
 import { adminInventory, showAdmin } from '../../test/adminFixtures'
 
 vi.mock('../../api/admin')
@@ -55,5 +55,60 @@ describe('Onglet Groupes', () => {
     await userEvent.setup().click(within(leo).getByRole('button', { name: 'Retirer' }))
     expect(removeFromGroup).toHaveBeenCalledWith(10, 'famille')
     expect(await screen.findByRole('alert')).toHaveTextContent('Refus du serveur.')
+  })
+})
+
+// Création d'un groupe (13/12/2026, GR6) : un dialogue de confirmation qui montre le nom
+// ET l'identifiant. Ajouté APRÈS les tests de caractérisation ci-dessus, inchangés.
+describe('Onglet Groupes — créer un groupe', () => {
+  async function openCreate() {
+    showAdmin('/admin/groupes')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Créer un groupe' }))
+    return { user, dialog: screen.getByRole('dialog', { name: 'Créer un groupe' }) }
+  }
+
+  it('aperçu de l’identifiant pendant la frappe ; « Créer » inactif tant qu’il est vide', async () => {
+    const { user, dialog } = await openCreate()
+    const submit = within(dialog).getByRole('button', { name: 'Créer le groupe' })
+    expect(submit).toBeDisabled()
+    expect(within(dialog).getByText(/Identifiant :/)).toHaveTextContent('Identifiant : —')
+
+    await user.type(within(dialog).getByLabelText('Nom du groupe'), '!!!')
+    expect(submit).toBeDisabled() // aucun caractère utilisable
+
+    await user.clear(within(dialog).getByLabelText('Nom du groupe'))
+    await user.type(within(dialog).getByLabelText('Nom du groupe'), 'Œufs & Cie')
+    expect(within(dialog).getByText(/Identifiant :/)).toHaveTextContent('Identifiant : oeufs-cie')
+    expect(submit).toBeEnabled()
+  })
+
+  it('créer : le nom TAPÉ part au serveur, l’inventaire est relu, puis le message (identifiant du serveur)', async () => {
+    // Le serveur renvoie VOLONTAIREMENT un identifiant différent de l'aperçu : le message
+    // doit annoncer le sien (c'est lui qui crée), pas celui calculé dans le navigateur.
+    vi.mocked(createGroup).mockResolvedValue({ slug: 'cousins-du-serveur', name: 'Cousins Bretons', members: 0 })
+    const { user, dialog } = await openCreate()
+    await user.type(within(dialog).getByLabelText('Nom du groupe'), ' Cousins Bretons')
+    await user.click(within(dialog).getByRole('button', { name: 'Créer le groupe' }))
+
+    expect(createGroup).toHaveBeenCalledWith(' Cousins Bretons') // le serveur nettoie
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Groupe « Cousins Bretons » créé (identifiant « cousins-du-serveur »). Ajoutez ses membres sur sa carte.',
+    )
+    expect(getInventory).toHaveBeenCalledTimes(2) // chargement + relecture
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('refus du serveur (doublon, nom réservé) : message DANS le dialogue, qui reste ouvert', async () => {
+    vi.mocked(createGroup).mockRejectedValue({
+      response: { status: 409, data: { detail: 'Le groupe « Famille » existe déjà (identifiant « famille »).' } },
+    })
+    const { user, dialog } = await openCreate()
+    await user.type(within(dialog).getByLabelText('Nom du groupe'), 'famille')
+    await user.click(within(dialog).getByRole('button', { name: 'Créer le groupe' }))
+
+    expect(await within(dialog).findByText(/existe déjà/)).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Créer un groupe' })).toBeInTheDocument()
+    expect(getInventory).toHaveBeenCalledTimes(1) // pas de relecture : rien n'a changé
   })
 })
