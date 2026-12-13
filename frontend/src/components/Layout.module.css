@@ -108,6 +108,10 @@
   max-width: calc(var(--width-wide) + 4rem);
 }
 
+.main[data-width='recipe'] {
+  max-width: calc(var(--width-recipe) + 4rem);
+}
+
 /* 'full' : aucune limite, toute la largeur de l'écran (moins la marge intérieure). */
 
 @media (max-width: 640px) {

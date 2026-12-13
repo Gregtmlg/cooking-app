@@ -35,6 +35,14 @@ describe('RecipeDetail — instructions', () => {
     ])
   })
 
+  it('ingrédients et instructions sont deux régions nommées par leur titre (repères)', async () => {
+    show(apiRecipe({ instructions: 'Mélanger\nCuire' }))
+    const ingredients = await screen.findByRole('region', { name: 'Ingrédients' })
+    expect(within(ingredients).getByText('250 g de Farine')).toBeInTheDocument()
+    const steps = screen.getByRole('region', { name: 'Instructions' })
+    expect(within(steps).getAllByRole('listitem')).toHaveLength(2)
+  })
+
   it('sans instructions : pas de section vide', async () => {
     show(apiRecipe({ instructions: '' }))
     await screen.findByRole('heading', { name: 'Far breton' })

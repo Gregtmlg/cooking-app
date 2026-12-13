@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { generatePath, useParams, useNavigate, Link } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import { getRecipe, deleteRecipe } from '../api/recipes'
@@ -28,6 +28,7 @@ function RecipeDetail() {
   const [recipe, setRecipe] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const headingId = useId() // relie chaque partie (section) à son titre
   // Suppression (R4a, décision P6) : le dialogue du site plutôt que window.confirm (fenêtre
   // grise du navigateur, hors thème). Un refus du serveur s'affiche DANS le dialogue : la
   // page reste là, on peut annuler.
@@ -75,8 +76,12 @@ function RecipeDetail() {
     }
   }
 
+  // Deux colonnes sur grand écran (R4b) : ingrédients à gauche, étapes à droite. Sans
+  // étapes, une seule colonne (sinon les ingrédients resteraient dans un tiers de page).
+  const twoColumns = steps.length > 0
+
   return (
-    <div>
+    <div className={styles.page}>
       <Link to={ROUTES.recipes} className={styles.backLink}>← Retour à la liste</Link>
       <div className={styles.card}>
         {recipe.image && (
@@ -112,43 +117,53 @@ function RecipeDetail() {
 
         <p className={styles.audience}>Visible par : {audienceLabel(recipe)}</p>
 
-        <h3 className={styles.sectionTitle}>Ingrédients</h3>
-        {recipe.ingredients.length === 0 ? (
-          <p>Aucun ingrédient n'a été listé.</p>
-        ) : (
-          <ul className={styles.ingredientGrid}>
-            {recipe.ingredients.map((ing, index) => {
-              const name = capitalize(ing.ingredient.name)
-              return (
-                <li key={index} className={styles.ingredientItem}>
-                  {ing.quantity === null
-                    ? name
-                    : ing.unit === null
-                    ? `${ing.quantity} ${name}`
-                    : `${ing.quantity} ${ing.unit} de ${name}`}
-                </li>
-              )
-            })}
-          </ul>
-        )}
+        {/* Deux colonnes sur grand écran (CSS) ; chaque partie est une région nommée par
+            son titre, que les lecteurs d'écran listent comme repère. */}
+        <div className={twoColumns ? `${styles.body} ${styles.twoColumns}` : styles.body}>
+          <section className={styles.ingredients} aria-labelledby={`${headingId}-ingredients`}>
+            <h3 id={`${headingId}-ingredients`} className={styles.sectionTitle}>
+              Ingrédients
+            </h3>
+            {recipe.ingredients.length === 0 ? (
+              <p>Aucun ingrédient n'a été listé.</p>
+            ) : (
+              <ul className={styles.ingredientGrid}>
+                {recipe.ingredients.map((ing, index) => {
+                  const name = capitalize(ing.ingredient.name)
+                  return (
+                    <li key={index} className={styles.ingredientItem}>
+                      {ing.quantity === null
+                        ? name
+                        : ing.unit === null
+                        ? `${ing.quantity} ${name}`
+                        : `${ing.quantity} ${ing.unit} de ${name}`}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
 
-        {/* Instructions en étapes : une ligne du texte = une étape (recipes/steps.js).
-            Sans instructions, la section n'apparaît pas. */}
-        {steps.length > 0 && (
-          <>
-            <h3 className={styles.sectionTitle}>Instructions</h3>
-            <ol className={styles.steps}>
-              {steps.map((step, index) => (
-                <li key={index} className={styles.stepItem}>
-                  <span className={styles.stepNumber} aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
+          {/* Instructions en étapes : une ligne du texte = une étape (recipes/steps.js).
+              Sans instructions, la section n'apparaît pas. */}
+          {steps.length > 0 && (
+            <section aria-labelledby={`${headingId}-steps`}>
+              <h3 id={`${headingId}-steps`} className={styles.sectionTitle}>
+                Instructions
+              </h3>
+              <ol className={styles.steps}>
+                {steps.map((step, index) => (
+                  <li key={index} className={styles.stepItem}>
+                    <span className={styles.stepNumber} aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </div>
 
         {/* Droits calculés par le SERVEUR (can_edit) : le front n'en recalcule aucun. */}
         {recipe.can_edit && (

@@ -6,8 +6,10 @@
 //   - 'wide'    : la liste des recettes — la grille gagne des colonnes, avec une limite
 //                 haute (sinon une dizaine de vignettes minuscules sur un écran 4K) ;
 //   - 'full'    : l'administration — ses tableaux prennent toute la largeur, sans
-//                 défilement horizontal sur ordinateur.
-// Valeurs dans index.css (--width-reading, --width-wide). Sur téléphone, rien ne change :
+//                 défilement horizontal sur ordinateur ;
+//   - 'recipe'  : la page d'une recette (R4b) — deux colonnes sur grand écran,
+//                 ingrédients et étapes ; chaque colonne garde des lignes lisibles.
+// Valeurs dans index.css (--width-reading, --width-wide, --width-recipe). Sur téléphone, rien ne change :
 // l'écran est plus étroit que toutes ces largeurs.
 //
 // La règle est écrite ICI, au même endroit pour toutes les pages (comme ROUTES) : même les
@@ -19,5 +21,8 @@ import { ROUTES } from '../routes'
 export function pageWidthFor(pathname) {
   if (matchPath({ path: ROUTES.admin, end: false }, pathname)) return 'full'
   if (matchPath(ROUTES.recipes, pathname)) return 'wide'
+  // « /recipes/new » correspond aussi au motif « /recipes/:id » : on l'écarte d'abord.
+  if (matchPath(ROUTES.recipeNew, pathname)) return 'reading'
+  if (matchPath(ROUTES.recipe, pathname)) return 'recipe'
   return 'reading'
 }
