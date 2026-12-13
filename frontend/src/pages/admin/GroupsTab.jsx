@@ -1,11 +1,13 @@
 // src/pages/admin/GroupsTab.jsx
 // Groupes et leurs membres (J6b-2) : ajout et retrait DIRECTS, sans dialogue
 // (décision D4/F1) — le message en haut de page confirme, la liste est relue.
+// Création d'un groupe (13/12/2026) : par un dialogue de confirmation (GR6).
 
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { addToGroup, removeFromGroup } from '../../api/admin'
 import { ProfileBadge } from './Badges'
+import { CreateGroupDialog } from './GroupDialogs'
 import useInlineAction from './useInlineAction'
 import styles from './Admin.module.css'
 
@@ -93,11 +95,20 @@ function GroupCard({ group, accounts }) {
 
 export default function GroupsTab() {
   const { inventory } = useOutletContext()
+  const [creating, setCreating] = useState(false)
   return (
-    <ul className={styles.cards}>
-      {inventory.groups.map((group) => (
-        <GroupCard key={group.slug} group={group} accounts={inventory.accounts} />
-      ))}
-    </ul>
+    <div>
+      <div className={styles.toolbar}>
+        <button type="button" className={styles.primaryButton} onClick={() => setCreating(true)}>
+          Créer un groupe
+        </button>
+      </div>
+      <ul className={styles.cards}>
+        {inventory.groups.map((group) => (
+          <GroupCard key={group.slug} group={group} accounts={inventory.accounts} />
+        ))}
+      </ul>
+      {creating && <CreateGroupDialog onClose={() => setCreating(false)} />}
+    </div>
   )
 }

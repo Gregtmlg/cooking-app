@@ -52,6 +52,13 @@ export async function purgeAccount(accountId, confirm) {
 
 // --- Groupes (J6b-2) ----------------------------------------------------------------
 
+// Création (13/12/2026) : seulement un nom — le serveur en dérive l'identifiant (GR2)
+// et refuse tout autre champ (extra="forbid") : un groupe créé ici n'a jamais de thème.
+export async function createGroup(name) {
+  const response = await api.post(`${ADMIN}/groups`, { name })
+  return response.data
+}
+
 export async function addToGroup(profileId, slug) {
   const response = await api.put(`${ADMIN}/profiles/${profileId}/groups/${slug}`)
   return response.data

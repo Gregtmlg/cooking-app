@@ -20,6 +20,7 @@ describe('api/admin', () => {
     ['resetPassword', () => admin.resetPassword(2, 'provisoire1'), 'post', `${A}/accounts/2/reset-password`, { password: 'provisoire1' }],
     ['deactivateAccount', () => admin.deactivateAccount(2), 'post', `${A}/accounts/2/deactivate`, undefined],
     ['purgeAccount', () => admin.purgeAccount(3, ' paul '), 'post', `${A}/accounts/3/purge`, { confirm: ' paul ' }],
+    ['createGroup', () => admin.createGroup('Cousins Bretons'), 'post', `${A}/groups`, { name: 'Cousins Bretons' }],
     ['addToGroup', () => admin.addToGroup(10, 'famille'), 'put', `${A}/profiles/10/groups/famille`, undefined],
     ['removeFromGroup', () => admin.removeFromGroup(10, 'famille'), 'delete', `${A}/profiles/10/groups/famille`, undefined],
     ['getAdminRecipes', () => admin.getAdminRecipes(), 'get', `${A}/recipes`, undefined],
