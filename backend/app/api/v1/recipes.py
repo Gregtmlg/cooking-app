@@ -39,6 +39,16 @@ def _author(owner: Profile | None, viewer: Profile) -> AuthorRead | None:
     return author
 
 
+def _audience_fields(recipe: Recipe) -> dict[str, object]:
+    """L'audience APRÈS l'action, pour le journal (JR2) : c'est elle qui dit qui voit la
+    recette. Des slugs de groupes, jamais de contenu. Une audience modifiée se lit en
+    comparant deux événements successifs de la même recette."""
+    return {
+        "visible_to_all": recipe.visible_to_all,
+        "audience": sorted(group.slug for group in recipe.audience),
+    }
+
+
 def _to_read(recipe: Recipe, profile: Profile) -> RecipeRead:
     """Sérialise une recette ET y ajoute ce que le profil courant a le droit d'en savoir."""
 
@@ -100,6 +110,20 @@ def create_recipe(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
         ) from None
+    # Journal des actions sur les recettes (13/12/2026, JR1–JR4) : des identifiants, le
+    # titre (seulement à la création et à la suppression — JR2 bis) et l'audience ;
+    # jamais d'ingrédients, de description ni d'étapes. Noms d'événements FIGÉS : le
+    # dashboard d'audit (homelab-infra) les lit.
+    logger.info(
+        "recipe.created",
+        extra={
+            "recipe_id": db_recipe.id,
+            "profile_id": profile.id,
+            "owner_id": db_recipe.owner_id,
+            "title": db_recipe.title,
+            **_audience_fields(db_recipe),
+        },
+    )
     return _to_read(db_recipe, profile)
 
 
@@ -128,6 +152,17 @@ def update_recipe(db: DbSession, profile: CurrentProfile, recipe_id: int, recipe
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Cette recette n'existe pas."
         )
+    # Pas de titre ici (JR2 bis), ni de liste des champs modifiés : le formulaire renvoie
+    # toujours tout, elle nommerait chaque champ à chaque fois.
+    logger.info(
+        "recipe.updated",
+        extra={
+            "recipe_id": db_recipe.id,
+            "profile_id": profile.id,
+            "owner_id": db_recipe.owner_id,
+            **_audience_fields(db_recipe),
+        },
+    )
     return _to_read(db_recipe, profile)
 
 
@@ -145,6 +180,17 @@ def delete_recipe(db: DbSession, profile: CurrentProfile, recipe_id: int):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Cette recette n'existe pas."
         )
+    # Le titre est la seule trace lisible d'une recette supprimée (JR2 bis) : l'id ne
+    # renvoie plus à rien. Il disparaît du journal avec la rétention de Loki (90 jours).
+    logger.info(
+        "recipe.deleted",
+        extra={
+            "recipe_id": recipe_id,
+            "profile_id": profile.id,
+            "owner_id": db_recipe.owner_id,
+            "title": db_recipe.title,
+        },
+    )
     return db_recipe
 
 
