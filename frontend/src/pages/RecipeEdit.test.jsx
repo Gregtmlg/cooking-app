@@ -56,7 +56,8 @@ describe('RecipeEdit', () => {
     expect(getRecipe).toHaveBeenCalledWith('7')
     expect(field('title')).toHaveValue('Far breton')
     expect(field('description')).toHaveValue('Le vrai, aux pruneaux.')
-    expect(field('instructions')).toHaveValue('Mélanger, verser, cuire.')
+    // Instructions en étapes (feat/recipe-steps) : une ligne du texte = une étape.
+    expect(screen.getByRole('textbox', { name: 'Étape 1' })).toHaveValue('Mélanger, verser, cuire.')
     expect(field('prep_time')).toHaveValue(20)
     expect(field('cook_time')).toHaveValue(45)
     expect(field('servings')).toHaveValue(6)

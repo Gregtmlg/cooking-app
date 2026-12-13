@@ -24,6 +24,7 @@ import { useId, useMemo, useState } from 'react'
 import AudienceSelect from '../components/AudienceSelect'
 import Combobox from '../components/Combobox'
 import ImageField from '../components/ImageField'
+import StepsField from '../components/StepsField'
 import SubmitStatus from '../components/SubmitStatus'
 import { NO_IMAGE_CHANGE } from '../media/imageChoice'
 import { normalizeText } from '../search/textSearch'
@@ -46,6 +47,7 @@ export default function RecipeForm({
   // qu'une fois ses données chargées (modification), ou vierge (création).
   const [fields, setFields] = useState(initialValues.fields)
   const [ingredients, setIngredients] = useState(initialValues.ingredients)
+  const [steps, setSteps] = useState(initialValues.steps)
   const [audience, setAudience] = useState(initialValues.audience)
   const [imageChoice, setImageChoice] = useState(NO_IMAGE_CHANGE)
   const [error, setError] = useState(initialError)
@@ -83,7 +85,7 @@ export default function RecipeForm({
     setError(null)
     setStep({ label: 'Enregistrement de la recette…', progress: null })
     const failure = await onSave({
-      data: toRecipePayload({ fields, ingredients, audience }),
+      data: toRecipePayload({ fields, ingredients, steps, audience }),
       imageChoice,
       onStep: (label, progress) => setStep({ label, progress }),
     })
@@ -208,15 +210,12 @@ export default function RecipeForm({
           </button>
         </fieldset>
 
-        <div className={styles.field}>
-          <label htmlFor={fieldId('instructions')}>Instructions</label>
-          <textarea
-            id={fieldId('instructions')}
-            name="instructions"
-            value={fields.instructions}
-            onChange={handleChange}
-          />
-        </div>
+        {/* Instructions en étapes (13/12/2026) : une étape par champ, recollées en un texte
+            (une ligne par étape) à l'envoi. */}
+        <fieldset className={styles.group}>
+          <legend className={styles.legend}>Instructions</legend>
+          <StepsField value={steps} onChange={setSteps} />
+        </fieldset>
 
         <div className={styles.field}>
           <label htmlFor={fieldId('prep_time')}>Temps de préparation (min)</label>

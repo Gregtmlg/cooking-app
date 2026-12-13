@@ -25,7 +25,6 @@ describe('RecipeForm — libellés reliés', () => {
   it.each([
     ['Nom de la recette', 'textbox'],
     ['Description', 'textbox'],
-    ['Instructions', 'textbox'],
     ['Temps de préparation (min)', 'spinbutton'],
     ['Temps de cuisson (min)', 'spinbutton'],
     ['Portions', 'spinbutton'],
@@ -43,6 +42,7 @@ describe('RecipeForm — libellés reliés', () => {
     show()
     expect(screen.getByRole('group', { name: 'Image' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Ingrédients' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Instructions' })).toBeInTheDocument()
   })
 
   it('chaque ligne d’ingrédient a des champs numérotés', async () => {
