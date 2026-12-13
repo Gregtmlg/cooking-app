@@ -2,6 +2,11 @@
 // Comptes. Les boutons ne recalculent AUCUNE règle de droit : ils lisent des champs
 // fournis par le serveur (is_system, is_active) ; les refus (anti-verrouillage,
 // mot de passe provisoire…) viennent du serveur et s'affichent dans le dialogue.
+//
+// R4c : sous 1 100 px, le tableau est présenté en cartes par le CSS. Les rôles ARIA sont
+// écrits en clair (table, row, cell…) : Safari cesse sinon d'annoncer un tableau dont le
+// CSS change l'affichage. `data-label` donne au CSS le nom de la colonne à afficher dans
+// la carte ; les classes `cell…` y placent chaque cellule (titre, infos, actions).
 
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
@@ -14,6 +19,7 @@ import {
 } from './AccountDialogs'
 import { AccountBadges } from './Badges'
 import { formatDate } from './format'
+import RowActions from './RowActions'
 import styles from './Admin.module.css'
 
 const DIALOGS = {
@@ -40,33 +46,34 @@ export default function AccountsTab() {
       </div>
 
       <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Identifiant</th>
-              <th>État</th>
-              <th>Profils actifs</th>
-              <th>Sessions</th>
-              <th>Créé le</th>
-              <th>Actions</th>
+        <table className={styles.table} role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader">#</th>
+              <th role="columnheader">Identifiant</th>
+              <th role="columnheader">État</th>
+              <th role="columnheader">Profils actifs</th>
+              <th role="columnheader">Sessions</th>
+              <th role="columnheader">Créé le</th>
+              <th role="columnheader">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {inventory.accounts.map((account) => (
-              <tr key={account.id} className={account.is_system ? styles.muted : undefined}>
-                <td>{account.id}</td>
-                <td>{account.username}</td>
-                <td><AccountBadges account={account} /></td>
-                <td>
+              <tr key={account.id} role="row" className={account.is_system ? styles.muted : undefined}>
+                <td role="cell" className={styles.cellId}>{account.id}</td>
+                <td role="cell" className={styles.cellTitle}>{account.username}</td>
+                <td role="cell" className={styles.cellBadges}><AccountBadges account={account} /></td>
+                <td role="cell" className={styles.cellMeta} data-label="Profils actifs">
                   {account.profiles.filter((p) => !p.deactivated_at).length} / {account.profiles.length}
                 </td>
-                <td>{account.active_sessions}</td>
-                <td>{formatDate(account.created_at)}</td>
-                <td>
-                  {/* Compte Système : aucune action (drapeau fourni par le serveur). */}
+                <td role="cell" className={styles.cellMeta} data-label="Sessions">{account.active_sessions}</td>
+                <td role="cell" className={styles.cellMeta} data-label="Créé le">{formatDate(account.created_at)}</td>
+                <td role="cell" className={styles.cellActions}>
+                  {/* Compte Système : aucune action (drapeau fourni par le serveur) — donc
+                      pas non plus de bouton « Actions » sur sa carte. */}
                   {!account.is_system && (
-                    <span className={styles.rowActions}>
+                    <RowActions label={account.username}>
                       <button type="button" className={styles.actionButton} onClick={() => setDialog({ kind: 'reset', account })}>
                         Réinitialiser le mot de passe
                       </button>
@@ -83,7 +90,7 @@ export default function AccountsTab() {
                           Purger
                         </button>
                       )}
-                    </span>
+                    </RowActions>
                   )}
                 </td>
               </tr>

@@ -199,7 +199,13 @@
 
 .rowActions {
   display: inline-flex;
+  flex-wrap: wrap; /* R4c : sur un écran juste au-dessus du seuil des cartes, les boutons
+                      passent à la ligne plutôt que de faire défiler le tableau */
   gap: var(--space-xs);
+}
+
+.table td.cellActions {
+  white-space: normal;
 }
 
 /* Boutons : apparence commune (styles/buttons.module.css, R4a). Dans les lignes des
@@ -309,4 +315,152 @@
   display: flex;
   align-items: center;
   gap: 1rem;
+}
+
+/* --- Cartes sous 1 100 px (R4c, décisions P2-a, P3, C2–C6) ---------------------------
+   Les trois tableaux (Comptes, Profils, Réattributions) deviennent des cartes : la MÊME
+   structure HTML, présentée autrement. Sur grand écran, rien ne change.
+   Le seuil (1 099,98 px) est aussi écrit dans RowActions.jsx (ADMIN_CARDS_QUERY), qui
+   ajoute le bouton « Actions » : les deux doivent rester égaux.
+   Chaque cellule porte une classe qui dit sa place dans la carte :
+     cellPhoto, cellId, cellTitle, cellBadges → la ligne de titre ;
+     cellMeta    → une ligne « Nom de la colonne : valeur » (via data-label) ;
+     cellActions → en bas, sur toute la largeur.
+   `order` replace les cellules quand l'ordre des colonnes ne convient pas à la carte
+   (l'état d'un profil vient après son thème dans le tableau, dans le titre sur la carte). */
+
+/* Pliage des actions (RowActions) : seulement en mode cartes, donc hors @media. */
+/* Pleine largeur ; le chevron poussé à droite par sa marge automatique (et non par
+   justify-content, déjà donné par les boutons communs : cf. le piège en tête de
+   styles/buttons.module.css). */
+.actionsToggle {
+  composes: neutral small from '../../styles/buttons.module.css';
+  width: 100%;
+}
+
+.chevron {
+  margin-left: auto;
+  font-size: 0.8rem;
+}
+
+.rowActionsStacked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+/* `display: flex` l'emporterait sur l'attribut `hidden` (règle du navigateur, plus faible) :
+   on redit que caché veut dire caché. */
+.rowActionsStacked[hidden] {
+  display: none;
+}
+
+@media (max-width: 1099.98px) {
+  .tableWrap {
+    overflow-x: visible; /* plus rien ne déborde : chaque ligne tient dans sa carte */
+  }
+
+  .table,
+  .table tbody {
+    display: block;
+    background: none;
+  }
+
+  /* L'en-tête n'a plus de colonnes à titrer : caché à l'œil, gardé pour les lecteurs
+     d'écran (le tableau reste un tableau pour eux). */
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+  }
+
+  .table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
+    padding: var(--space-md);
+    background-color: var(--color-surface);
+    border: 0.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .table td {
+    display: block;
+    padding: 0;
+    border: none;
+    white-space: normal;
+  }
+
+  .cellPhoto {
+    order: 1;
+  }
+
+  .cellId {
+    order: 2;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+  }
+
+  .cellId::before {
+    content: '#';
+  }
+
+  .cellTitle {
+    order: 3;
+    font-weight: 500;
+  }
+
+  .cellBadges {
+    order: 4;
+    margin-left: auto; /* l'état à droite de la ligne de titre */
+  }
+
+  .cellMeta {
+    order: 5;
+    flex-basis: 100%;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+  .cellMeta::before {
+    content: attr(data-label) ' : ';
+  }
+
+  .cellActions {
+    order: 6;
+    flex-basis: 100%;
+    margin-top: var(--space-xs);
+  }
+
+  .cellActions:empty {
+    display: none; /* compte Système : rien à montrer */
+  }
+
+  /* Réattributions : la liste et le bouton sur toute la largeur de la carte. */
+  .table .inlineForm {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .table .inlineForm select {
+    flex: 1 1 12rem;
+  }
+}
+
+/* Deux colonnes de cartes entre ≈ 700 et 1 100 px (C6). */
+@media (min-width: 700px) and (max-width: 1099.98px) {
+  .table tbody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
