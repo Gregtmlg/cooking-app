@@ -2,12 +2,14 @@
 // Tous les profils, à plat. Désactiver / réactiver / purger : seuls les profils portent
 // un état (J5a) — c'est aussi ici qu'on « réactive un compte » (décision E2).
 // Photos (T4d J4b) : l'admin voit toutes les photos (P2), les change et les retire.
+// R4c : en cartes sous 1 100 px — rôles ARIA explicites et classes `cell…` (cf. AccountsTab).
 
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import Avatar from '../../components/Avatar'
 import { Badge, ProfileBadge } from './Badges'
 import { formatDate, groupNames } from './format'
+import RowActions from './RowActions'
 import {
   DeactivateProfileDialog,
   ProfilePhotoDialog,
@@ -39,42 +41,44 @@ export default function ProfilesTab() {
   return (
     <div>
       <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>Photo</th>
-              <th>#</th>
-              <th>Nom</th>
-              <th>Compte</th>
-              <th>Groupes</th>
-              <th>Thème</th>
-              <th>État</th>
-              <th>Actions</th>
+        <table className={styles.table} role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader">Photo</th>
+              <th role="columnheader">#</th>
+              <th role="columnheader">Nom</th>
+              <th role="columnheader">Compte</th>
+              <th role="columnheader">Groupes</th>
+              <th role="columnheader">Thème</th>
+              <th role="columnheader">État</th>
+              <th role="columnheader">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map(({ account, profile }) => (
-              <tr key={profile.id} className={account.is_system ? styles.muted : undefined}>
-                <td>
+              <tr key={profile.id} role="row" className={account.is_system ? styles.muted : undefined}>
+                <td role="cell" className={styles.cellPhoto}>
                   <Avatar name={profile.display_name} src={profile.thumbnail_url} size="sm" />
                 </td>
-                <td>{profile.id}</td>
-                <td>{profile.display_name}</td>
-                <td>
+                <td role="cell" className={styles.cellId}>{profile.id}</td>
+                <td role="cell" className={styles.cellTitle}>{profile.display_name}</td>
+                <td role="cell" className={styles.cellMeta} data-label="Compte">
                   {account.username}
                   {account.is_system && <> <Badge kind="system">Système</Badge></>}
                 </td>
-                <td>{groupNames(profile.groups, inventory.groups)}</td>
-                <td>{profile.theme ?? 'neutre'}</td>
-                <td>
+                <td role="cell" className={styles.cellMeta} data-label="Groupes">
+                  {groupNames(profile.groups, inventory.groups)}
+                </td>
+                <td role="cell" className={styles.cellMeta} data-label="Thème">{profile.theme ?? 'neutre'}</td>
+                <td role="cell" className={styles.cellBadges}>
                   <ProfileBadge profile={profile} />
                   {profile.deactivated_at && (
                     <span className={styles.meta}> depuis le {formatDate(profile.deactivated_at)}</span>
                   )}
                 </td>
-                <td>
+                <td role="cell" className={styles.cellActions}>
                   {!account.is_system && (
-                    <span className={styles.rowActions}>
+                    <RowActions label={profile.display_name}>
                       {profile.deactivated_at ? (
                         <>
                           <button type="button" className={styles.actionButton} onClick={() => setDialog({ kind: 'reactivate', profile })}>
@@ -97,7 +101,7 @@ export default function ProfilesTab() {
                           Retirer la photo
                         </button>
                       )}
-                    </span>
+                    </RowActions>
                   )}
                 </td>
               </tr>

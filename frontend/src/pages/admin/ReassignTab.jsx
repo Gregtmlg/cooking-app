@@ -36,16 +36,17 @@ function RecipeRow({ recipe, candidates, reloadRecipes }) {
 
   const selectId = `owner-${recipe.id}`
   return (
-    <tr>
-      <td>{recipe.id}</td>
-      <td>
+    <tr role="row">
+      <td role="cell" className={styles.cellId}>{recipe.id}</td>
+      <td role="cell" className={styles.cellTitle}>
         <Link to={generatePath(ROUTES.recipe, { id: recipe.id })}>{recipe.title}</Link>
       </td>
-      <td>
+      <td role="cell" className={styles.cellMeta} data-label="Propriétaire">
         {ownerLabel(recipe.owner)}
         {recipe.owner?.is_system && <> <Badge kind="system">Système</Badge></>}
       </td>
-      <td>
+      {/* Une seule action : visible directement sur la carte, sans « Actions » (C4). */}
+      <td role="cell" className={styles.cellActions}>
         <span className={styles.inlineForm}>
           <label htmlFor={selectId} className={styles.srOnly}>Nouveau propriétaire de « {recipe.title} »</label>
           <select id={selectId} value={selected} onChange={(e) => setSelected(e.target.value)} disabled={busy}>
@@ -127,16 +128,16 @@ export default function ReassignTab() {
         </p>
       ) : (
         <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Recette</th>
-                <th>Propriétaire</th>
-                <th>Réattribuer à</th>
+          <table className={styles.table} role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader">#</th>
+                <th role="columnheader">Recette</th>
+                <th role="columnheader">Propriétaire</th>
+                <th role="columnheader">Réattribuer à</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {shown.map((recipe) => (
                 <RecipeRow key={recipe.id} recipe={recipe} candidates={candidates} reloadRecipes={reloadRecipes} />
               ))}
