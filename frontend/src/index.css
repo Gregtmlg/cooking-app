@@ -59,7 +59,7 @@
   --color-background:  #FDF6F0;
   --color-surface:     #FFFFFF;
   --color-text:        #3D2B1F;
-  --color-text-muted:  #9A6E55;
+  --color-text-muted:  #8A5F48; /* R4a : 4,5 de contraste au moins sur tous les fonds (était #9A6E55, 4,1) */
   --color-border:      #E2C4A8;
   --color-header-link: #C4957A;
 }
@@ -129,7 +129,7 @@ input:focus, textarea:focus, select:focus {
 
 label {
   display: block;
-  size: 0.9rem;
+  font-size: 0.9rem; /* était `size:`, propriété inexistante donc ignorée (corrigé en R4a) */
   color: var(--color-text-muted);
   margin-bottom: 0.25rem;
 }

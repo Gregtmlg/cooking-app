@@ -50,37 +50,18 @@
   }
 }
 
+/* Boutons : apparence commune (styles/buttons.module.css, R4a). */
 .removeButton {
-  background-color: transparent;
-  color: var(--color-accent);
-  border: 0.5px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 0.4rem 0.6rem;
-  cursor: pointer;
-  flex-shrink: 0;
-  width: auto;
+  composes: neutral icon from '../styles/buttons.module.css';
 }
 
 .addButton {
-  background-color: transparent;
-  color: var(--color-accent);
-  border: 0.5px solid var(--color-accent);
-  border-radius: var(--radius-md);
-  padding: 0.5rem 1rem;
-  cursor: pointer;
-  width: auto;
+  composes: secondary from '../styles/buttons.module.css';
   margin-top: 0.5rem;
 }
 
 .submitButton {
-  background-color: var(--color-accent);
-  color: var(--color-light);
-  border: none;
-  border-radius: var(--radius-md);
-  padding: 0.75rem 1.5rem;
-  cursor: pointer;
-  width: auto;
-  font-size: 1rem;
+  composes: primary from '../styles/buttons.module.css';
 }
 
 .error {

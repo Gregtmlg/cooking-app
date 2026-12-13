@@ -1,0 +1,148 @@
+/* src/styles/buttons.module.css
+   Boutons communs (relooking R4a, 13/12/2026). L'apparence des boutons est écrite ICI,
+   une seule fois ; chaque page la reprend avec `composes:` dans son propre CSS Module :
+
+     .submitButton {
+       composes: primary from '../styles/buttons.module.css';
+       margin-top: 1rem;            ← ce qui est propre à la page s'ajoute dessous
+     }
+
+   L'élément reçoit alors les deux classes (celle de la page et `primary`). Les couleurs
+   viennent des variables du thème : rien à changer ici quand une palette change.
+
+   Les boutons à contour ont un fond blanc (--color-surface), pas transparent : depuis R1,
+   les pages ont une photo en fond, et un bouton transparent posé dessus devient illisible.
+
+   Variantes : primary (action principale, une par écran), secondary (action d'appoint),
+   neutral (annuler, petites icônes), danger (action destructrice, contour),
+   dangerSolid (confirmation d'une action destructrice), quiet (allure de lien).
+   Tailles : small (lignes de tableau), icon (bouton carré à pictogramme).
+   L'ORDRE compte : les tailles sont écrites après les variantes, pour l'emporter.
+
+   PIÈGE : une page ne doit PAS redéfinir une propriété déjà donnée ici (taille de police,
+   marges intérieures, couleur…). Les deux règles ont le même poids, et c'est la feuille
+   chargée en dernier qui gagne — or l'ordre des feuilles n'est pas garanti (au build,
+   celle-ci passe APRÈS les pages). Ce qui manque devient une variante ici ; la page
+   n'ajoute que ce qui la concerne seule (marge extérieure, alignement). */
+
+.base {
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 44px; /* cible confortable au doigt */
+  padding: 0.6rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, filter 0.15s;
+}
+
+/* Visible au clavier seulement (pas après un clic à la souris). */
+.base:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.base:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- Variantes ------------------------------------------------------------------------ */
+
+/* Texte blanc (--color-surface) plutôt que --color-light : sur l'accent de Famille, le
+   blanc atteint 4,6 de contraste, la couleur claire seulement 3,9. */
+.primary {
+  composes: base;
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.primary:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+.secondary {
+  composes: base;
+  background-color: var(--color-surface);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.neutral {
+  composes: base;
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.secondary:hover:not(:disabled),
+.neutral:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+}
+
+/* Destructeur : la couleur sombre du thème plutôt qu'un rouge, qui jurerait avec les
+   palettes (et l'accent de Famille est déjà rouge brique). */
+.danger {
+  composes: base;
+  background-color: var(--color-surface);
+  border-color: var(--color-dark);
+  color: var(--color-dark);
+}
+
+.danger:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-dark) 8%, var(--color-surface));
+}
+
+.dangerSolid {
+  composes: base;
+  background-color: var(--color-dark);
+  border-color: var(--color-dark);
+  color: var(--color-surface);
+}
+
+.dangerSolid:hover:not(:disabled) {
+  filter: brightness(1.25);
+}
+
+/* Allure de lien : actions discrètes (se déconnecter, retirer l'image…). */
+.quiet {
+  composes: base;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  text-decoration: underline;
+}
+
+.quiet:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+/* --- Tailles (après les variantes) ---------------------------------------------------- */
+
+.small {
+  min-height: 36px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.875rem;
+  border-radius: var(--radius-sm);
+}
+
+.icon {
+  min-height: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  font-size: 1.2rem; /* pictogramme écrit en caractère (×) */
+  line-height: 1;
+}

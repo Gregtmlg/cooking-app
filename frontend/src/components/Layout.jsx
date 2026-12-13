@@ -4,6 +4,7 @@ import { ROUTES } from '../routes'
 import { backdropOf } from '../theme/backdrop'
 import { brandOf } from '../theme/theme'
 import AvatarMenu from './AvatarMenu'
+import ErrorBoundary from './ErrorBoundary'
 import { pageWidthFor } from './pageWidth'
 import styles from './Layout.module.css'
 
@@ -49,9 +50,13 @@ function Layout() {
           <AvatarMenu key={pathname} />
         </nav>
       </header>
-      {/* Largeur du contenu selon la page : lecture, large ou pleine (pageWidth.js). */}
+      {/* Largeur du contenu selon la page : lecture, large ou pleine (pageWidth.js).
+          Filet de sécurité (R4a) : une erreur d'affichage ne remplace que le contenu,
+          l'en-tête reste utilisable ; key = l'adresse, donc changer de page l'efface. */}
       <main className={styles.main} data-width={pageWidthFor(pathname)}>
-        <Outlet />
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   )

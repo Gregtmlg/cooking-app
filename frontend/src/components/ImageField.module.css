@@ -46,30 +46,13 @@
   display: none;
 }
 
+/* Boutons : apparence commune (styles/buttons.module.css, R4a). */
 .button {
-  background-color: transparent;
-  color: var(--color-accent);
-  border: 0.5px solid var(--color-accent);
-  border-radius: var(--radius-md);
-  padding: 0.5rem 1rem;
-  cursor: pointer;
-  width: auto;
+  composes: secondary from '../styles/buttons.module.css';
 }
 
 .linkButton {
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  text-decoration: underline;
-  cursor: pointer;
-  padding: 0;
-  width: auto;
-}
-
-.button:disabled,
-.linkButton:disabled {
-  opacity: 0.5;
-  cursor: default;
+  composes: quiet from '../styles/buttons.module.css';
 }
 
 .hint {

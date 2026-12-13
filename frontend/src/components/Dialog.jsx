@@ -59,7 +59,7 @@ export default function Dialog({
           </button>
           <button
             type="submit"
-            className={danger ? `${styles.submit} ${styles.danger}` : styles.submit}
+            className={danger ? styles.dangerSubmit : styles.submit}
             disabled={submitDisabled || busy}
           >
             {busy ? 'En cours…' : submitLabel}

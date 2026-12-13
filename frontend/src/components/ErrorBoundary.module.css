@@ -1,0 +1,32 @@
+/* Message du filet de sécurité : une carte sobre, aux couleurs du thème. */
+.box {
+  max-width: var(--width-reading);
+  margin: var(--space-xl) auto;
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border: 0.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+}
+
+.title {
+  font-size: 1.4rem;
+  margin-bottom: var(--space-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
+
+.reload {
+  composes: primary from '../styles/buttons.module.css';
+}
+
+.home {
+  color: var(--color-accent);
+  text-decoration: underline;
+}

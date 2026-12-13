@@ -202,37 +202,18 @@
   gap: var(--space-xs);
 }
 
-.primaryButton,
-.actionButton,
-.dangerButton {
-  font: inherit;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
+/* Boutons : apparence commune (styles/buttons.module.css, R4a). Dans les lignes des
+   tableaux, la petite taille. */
 .primaryButton {
-  font-size: 0.95rem;
-  padding: 0.45rem 1rem;
-  background-color: var(--color-accent);
-  color: var(--color-surface);
-  border: 0.5px solid var(--color-accent);
-}
-
-.actionButton,
-.dangerButton {
-  font-size: 0.82rem;
-  padding: 0.2rem 0.6rem;
-  background: transparent;
+  composes: primary from '../../styles/buttons.module.css';
 }
 
 .actionButton {
-  color: var(--color-accent);
-  border: 0.5px solid var(--color-accent);
+  composes: secondary small from '../../styles/buttons.module.css';
 }
 
 .dangerButton {
-  color: var(--color-dark);
-  border: 1px solid var(--color-dark);
+  composes: danger small from '../../styles/buttons.module.css';
 }
 
 .hint {
@@ -298,11 +279,6 @@
 
 .checkbox input {
   width: auto;
-}
-
-.actionButton:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 /* Libellé lu par les lecteurs d'écran, invisible à l'œil (le contexte est visible). */
