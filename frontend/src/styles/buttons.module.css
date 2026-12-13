@@ -55,8 +55,9 @@
 
 /* --- Variantes ------------------------------------------------------------------------ */
 
-/* Texte blanc (--color-surface) plutôt que --color-light : sur l'accent de Famille, le
-   blanc atteint 4,6 de contraste, la couleur claire seulement 3,9. */
+/* Texte blanc (--color-surface) plutôt que --color-light : sur l'accent de Famille
+   (#B34724 depuis le 13/12/2026), le blanc atteint 5,5 de contraste, la couleur claire 4,6
+   (3,9 avec l'ancien accent #C4502A, d'où le choix du blanc en R4a). */
 .primary {
   composes: base;
   background-color: var(--color-accent);

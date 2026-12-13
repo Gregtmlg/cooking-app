@@ -54,7 +54,7 @@
 /* Famille — « Terre & chaleur » (Dingé Kitchen) */
 [data-theme="famille"] {
   --color-dark:        #3D2B1F;
-  --color-accent:      #C4502A;
+  --color-accent:      #B34724; /* 13/12/2026 : était #C4502A (4,2 sur le fond, 3,9 sur les zones rosées) ; ≥ 4,5 partout */
   --color-mid:         #E8C4A0;
   --color-light:       #FAE8D8;
   --color-background:  #FDF6F0;
