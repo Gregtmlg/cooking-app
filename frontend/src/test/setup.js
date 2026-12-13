@@ -35,3 +35,9 @@ if (!URL.createObjectURL) {
   URL.createObjectURL = () => 'blob:aperçu-de-test'
   URL.revokeObjectURL = () => {}
 }
+
+// Ramener un élément à l'écran (AdminPage : le bandeau de retour d'action). jsdom n'a pas
+// de mise en page, donc pas de défilement : une doublure qui ne fait rien suffit.
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = function scrollIntoView() {}
+}
