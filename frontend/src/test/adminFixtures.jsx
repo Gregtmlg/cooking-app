@@ -114,12 +114,13 @@ export function adminRecipes() {
 }
 
 // L'administration montée comme dans App.jsx, à l'adresse demandée, par un admin.
+// Renvoie le rendu ET l'état d'authentification factice (`auth.refresh`… sont des espions).
 export function showAdmin(route = ROUTES.admin) {
   const auth = authState({
     account: { id: 1, username: 'Gregoire', is_admin: true, must_change_password: false },
     profile: { id: 1, display_name: 'Grégoire', photo_url: null, thumbnail_url: null },
   })
-  return renderWithAuth(
+  const view = renderWithAuth(
     <Routes>
       <Route path={ROUTES.admin} element={<AdminPage />}>
         <Route index element={<Navigate to={ROUTES.adminInventory} replace />} />
@@ -132,4 +133,5 @@ export function showAdmin(route = ROUTES.admin) {
     </Routes>,
     { auth, route },
   )
+  return { ...view, auth }
 }
