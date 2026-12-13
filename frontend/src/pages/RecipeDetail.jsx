@@ -1,9 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { generatePath, useParams, useNavigate, Link } from 'react-router-dom'
-import { errorMessage } from '../api/client'
+import { errorMessage, isNotFoundError } from '../api/client'
 import { getRecipe, deleteRecipe } from '../api/recipes'
 import Avatar from '../components/Avatar'
 import Dialog from '../components/Dialog'
+import NotFound from '../components/NotFound'
+import ServingsStepper from '../components/ServingsStepper'
+import { displayQuantity, personsLabel } from '../recipes/servings'
 import { splitSteps } from '../recipes/steps'
 import { ROUTES } from '../routes'
 import styles from './RecipeDetail.module.css'
@@ -22,12 +25,27 @@ function audienceLabel(recipe) {
   return recipe.audience.map((group) => group.name).join(', ')
 }
 
+// « 250 g de Farine », « 2 Oignon », « Bouquet garni ». La quantité est adaptée au nombre
+// de personnes choisi (recipes/servings.js) ; l'unité et le nom ne changent pas.
+function ingredientLabel(ing, fromServings, toServings) {
+  const name = capitalize(ing.ingredient.name)
+  const quantity = displayQuantity(ing.quantity, fromServings, toServings)
+  if (quantity === null) return name
+  if (ing.unit === null) return `${quantity} ${name}`
+  return `${quantity} ${ing.unit} de ${name}`
+}
+
 function RecipeDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [recipe, setRecipe] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [notFound, setNotFound] = useState(false)
+  // Nombre de personnes choisi (R4b) ; null = celui de la recette. Rien n'est gardé (Q4) :
+  // rouvrir la recette la remet à son nombre d'origine.
+  const [servings, setServings] = useState(null)
+  const headingId = useId() // relie chaque partie (section) à son titre
   // Suppression (R4a, décision P6) : le dialogue du site plutôt que window.confirm (fenêtre
   // grise du navigateur, hors thème). Un refus du serveur s'affiche DANS le dialogue : la
   // page reste là, on peut annuler.
@@ -44,7 +62,9 @@ function RecipeDetail() {
         if (!ignore) setRecipe(data)
       })
       .catch((err) => {
-        if (!ignore) setError(errorMessage(err))
+        if (ignore) return
+        if (isNotFoundError(err)) setNotFound(true)
+        else setError(errorMessage(err))
       })
       .finally(() => {
         if (!ignore) setLoading(false)
@@ -55,6 +75,7 @@ function RecipeDetail() {
   }, [id])
 
   if (loading) return <p>Chargement...</p>
+  if (notFound) return <NotFound />
   if (error) return <p>Erreur : {error}</p>
 
   const steps = splitSteps(recipe.instructions)
@@ -75,8 +96,19 @@ function RecipeDetail() {
     }
   }
 
+  // Deux colonnes sur grand écran (R4b) : ingrédients à gauche, étapes à droite. Sans
+  // étapes, une seule colonne (sinon les ingrédients resteraient dans un tiers de page).
+  const twoColumns = steps.length > 0
+
+  // Le réglage des personnes n'a de sens qu'avec un nombre de personnes ET au moins une
+  // quantité à recalculer. Sinon, le nombre (s'il existe) reste dans la ligne d'infos.
+  const original = recipe.servings
+  const canScale = Boolean(original) && recipe.ingredients.some((ing) => ing.quantity !== null)
+  const shownServings = canScale ? (servings ?? original) : original
+  const scaled = shownServings !== original
+
   return (
-    <div>
+    <div className={styles.page}>
       <Link to={ROUTES.recipes} className={styles.backLink}>← Retour à la liste</Link>
       <div className={styles.card}>
         {recipe.image && (
@@ -107,48 +139,61 @@ function RecipeDetail() {
         <div className={styles.meta}>
           {recipe.prep_time && <span>Préparation : {recipe.prep_time} min</span>}
           {recipe.cook_time && <span>Cuisson : {recipe.cook_time} min</span>}
-          {recipe.servings && <span>{recipe.servings} personnes</span>}
+          {original && !canScale && <span>{personsLabel(original)}</span>}
         </div>
 
         <p className={styles.audience}>Visible par : {audienceLabel(recipe)}</p>
 
-        <h3 className={styles.sectionTitle}>Ingrédients</h3>
-        {recipe.ingredients.length === 0 ? (
-          <p>Aucun ingrédient n'a été listé.</p>
-        ) : (
-          <ul className={styles.ingredientGrid}>
-            {recipe.ingredients.map((ing, index) => {
-              const name = capitalize(ing.ingredient.name)
-              return (
-                <li key={index} className={styles.ingredientItem}>
-                  {ing.quantity === null
-                    ? name
-                    : ing.unit === null
-                    ? `${ing.quantity} ${name}`
-                    : `${ing.quantity} ${ing.unit} de ${name}`}
-                </li>
-              )
-            })}
-          </ul>
-        )}
+        {/* Deux colonnes sur grand écran (CSS) ; chaque partie est une région nommée par
+            son titre, que les lecteurs d'écran listent comme repère. */}
+        <div className={twoColumns ? `${styles.body} ${styles.twoColumns}` : styles.body}>
+          <section className={styles.ingredients} aria-labelledby={`${headingId}-ingredients`}>
+            <h3 id={`${headingId}-ingredients`} className={styles.sectionTitle}>
+              Ingrédients
+            </h3>
+            {canScale && (
+              <ServingsStepper value={shownServings} original={original} onChange={setServings} />
+            )}
+            {recipe.ingredients.length === 0 ? (
+              <p>Aucun ingrédient n'a été listé.</p>
+            ) : (
+              <ul className={styles.ingredientGrid}>
+                {recipe.ingredients.map((ing, index) => (
+                  <li key={index} className={styles.ingredientItem}>
+                    {ingredientLabel(ing, original, shownServings)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {/* Q5 : les étapes sont du texte libre, on ne les recalcule pas. On le dit
+                honnêtement, sans affirmer qu'elles sont fausses (« la moitié de la farine »). */}
+            {scaled && steps.length > 0 && (
+              <p className={styles.scaleNote}>
+                Les quantités mentionnées dans les instructions devront peut-être être adaptées.
+              </p>
+            )}
+          </section>
 
-        {/* Instructions en étapes : une ligne du texte = une étape (recipes/steps.js).
-            Sans instructions, la section n'apparaît pas. */}
-        {steps.length > 0 && (
-          <>
-            <h3 className={styles.sectionTitle}>Instructions</h3>
-            <ol className={styles.steps}>
-              {steps.map((step, index) => (
-                <li key={index} className={styles.stepItem}>
-                  <span className={styles.stepNumber} aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
+          {/* Instructions en étapes : une ligne du texte = une étape (recipes/steps.js).
+              Sans instructions, la section n'apparaît pas. */}
+          {steps.length > 0 && (
+            <section aria-labelledby={`${headingId}-steps`}>
+              <h3 id={`${headingId}-steps`} className={styles.sectionTitle}>
+                Instructions
+              </h3>
+              <ol className={styles.steps}>
+                {steps.map((step, index) => (
+                  <li key={index} className={styles.stepItem}>
+                    <span className={styles.stepNumber} aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </div>
 
         {/* Droits calculés par le SERVEUR (can_edit) : le front n'en recalcule aucun. */}
         {recipe.can_edit && (

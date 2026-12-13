@@ -34,6 +34,7 @@
 :root {
   --width-reading: 760px; /* texte, formulaires, profil */
   --width-wide:    1400px; /* liste des recettes */
+  --width-recipe:  1100px; /* page d'une recette, deux colonnes (R4b) */
 }
 
 /* Neutre — « Encre » (sans groupe, admin, pages de connexion) : gris bleuté, sobre */

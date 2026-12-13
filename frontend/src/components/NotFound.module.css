@@ -1,0 +1,25 @@
+/* Carte « introuvable » : sobre, aux couleurs du thème. */
+.box {
+  max-width: 32rem;
+  margin: var(--space-xl) auto;
+  padding: var(--space-xl);
+  background-color: var(--color-surface);
+  border: 0.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.title {
+  font-size: 1.8rem;
+  color: var(--color-dark);
+  margin-bottom: var(--space-md);
+}
+
+.text {
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-lg);
+}
+
+.home {
+  composes: primary from '../styles/buttons.module.css';
+}

@@ -9,8 +9,8 @@ describe('pageWidthFor', () => {
     ['/recipes/', 'wide'],
     ['/admin', 'full'],
     ['/admin/profils', 'full'],
-    ['/recipes/7', 'reading'],
-    ['/recipes/new', 'reading'],
+    ['/recipes/7', 'recipe'],
+    ['/recipes/new', 'reading'], // pas pris pour la recette « new »
     ['/recipes/7/edit', 'reading'],
     ['/profil', 'reading'],
     ['/une-page-future', 'reading'],

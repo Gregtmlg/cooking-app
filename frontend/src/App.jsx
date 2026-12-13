@@ -22,6 +22,7 @@ import ProfilesTab from './pages/admin/ProfilesTab.jsx'
 import GroupsTab from './pages/admin/GroupsTab.jsx'
 import ReassignTab from './pages/admin/ReassignTab.jsx'
 import Layout from './components/Layout.jsx'
+import NotFoundPage from './pages/NotFoundPage.jsx'
 
 function App() {
   return (
@@ -54,6 +55,8 @@ function App() {
           </Route>
         </Route>
       </Route>
+      {/* Adresse inconnue (R4b) : hors des pages protégées, la même pour tout le monde. */}
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }
