@@ -1,0 +1,50 @@
+/* Combobox (T5). Couleurs = variables du thème. */
+.wrapper {
+  position: relative;
+  min-width: 0;
+}
+
+.list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+  background-color: var(--color-surface);
+  border: 0.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.08);
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+/* Au moins 44 px de haut : confortable au doigt. */
+.option {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.option:hover,
+.active {
+  background-color: var(--color-light);
+}
+
+.match {
+  font-weight: 600;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

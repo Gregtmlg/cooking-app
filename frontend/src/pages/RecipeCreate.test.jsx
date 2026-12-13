@@ -169,11 +169,12 @@ describe('RecipeCreate', () => {
     ).toBeInTheDocument()
   })
 
-  it('les ingrédients connus sont proposés en suggestion (liste native, remplacée en T5)', async () => {
-    const { container } = show()
+  it('les ingrédients connus (chargés par la page) sont proposés en suggestion', async () => {
+    // Remplace le test de la liste native <datalist> (R3) : le combobox de T5 l'a remplacée.
+    const { user, all } = show()
     await screen.findByRole('heading', { name: 'Créer une recette' })
-    await vi.waitFor(() =>
-      expect(container.querySelector('datalist option[value="Farine"]')).not.toBeNull(),
-    )
+    await vi.waitFor(() => expect(getIngredients).toHaveBeenCalled())
+    await user.type(all('ingredient_name')[0], 'far')
+    expect(await screen.findByRole('option', { name: 'Farine' })).toBeInTheDocument()
   })
 })

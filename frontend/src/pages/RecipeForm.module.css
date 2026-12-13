@@ -16,16 +16,39 @@
   gap: 0.25rem;
 }
 
-.ingredientRow {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
+/* Une ligne d'ingrédient (T5, X5) : nom, quantité, unité, corbeille.
+   Grille plutôt que flex : sur téléphone, le nom passe sur sa propre ligne, en pleine
+   largeur (place pour les suggestions), quantité / unité / corbeille en dessous. */
+.ingredientLine {
   margin-bottom: 0.5rem;
 }
 
-.ingredientName { flex: 3; min-width: 0; }
-.ingredientQuantity { flex: 1; min-width: 0; }
-.ingredientUnit { flex: 1; min-width: 0; }
+.ingredientRow {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.ingredientName { min-width: 0; }
+.ingredientQuantity { min-width: 0; }
+.ingredientUnit { min-width: 0; }
+
+.newIngredient {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 640px) {
+  .ingredientRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .ingredientName {
+    grid-column: 1 / -1;
+  }
+}
 
 .removeButton {
   background-color: transparent;
