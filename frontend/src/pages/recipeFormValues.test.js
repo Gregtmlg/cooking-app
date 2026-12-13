@@ -11,10 +11,12 @@ describe('emptyRecipeValues', () => {
     expect(values.steps).toEqual([''])
     expect(values.audience).toEqual(['private'])
     expect(Object.values(values.fields).every((value) => value === '')).toBe(true)
+    expect(values.durations).toEqual({ prep_time: { hours: '', minutes: '' }, cook_time: { hours: '', minutes: '' } })
   })
 
   it('chaque appel rend un objet neuf (pas d’état partagé entre deux formulaires)', () => {
     expect(emptyRecipeValues().ingredients).not.toBe(emptyRecipeValues().ingredients)
+    expect(emptyRecipeValues().durations.prep_time).not.toBe(emptyRecipeValues().durations.prep_time)
   })
 })
 
@@ -24,9 +26,12 @@ describe('valuesFromRecipe (API → formulaire)', () => {
     expect(values.fields).toEqual({
       title: 'Far breton',
       description: 'Le vrai, aux pruneaux.',
-      prep_time: 20,
-      cook_time: 45,
       servings: 6,
+    })
+    // Durées (feat/recipe-durations) : minutes de la base → heures et minutes.
+    expect(values.durations).toEqual({
+      prep_time: { hours: '', minutes: '20' },
+      cook_time: { hours: '', minutes: '45' },
     })
     expect(values.ingredients).toEqual([
       { ingredient_name: 'farine', quantity: 250, unit: 'g' },
@@ -46,7 +51,7 @@ describe('valuesFromRecipe (API → formulaire)', () => {
       apiRecipe({ description: null, prep_time: null, ingredients: [], visible_to_all: true, audience: [] }),
     )
     expect(values.fields.description).toBe('')
-    expect(values.fields.prep_time).toBe('')
+    expect(values.durations.prep_time).toEqual({ hours: '', minutes: '' })
     expect(values.ingredients).toEqual([{ ingredient_name: '', quantity: '', unit: '' }])
     expect(values.audience).toEqual(['all'])
   })
@@ -54,7 +59,8 @@ describe('valuesFromRecipe (API → formulaire)', () => {
 
 describe('toRecipePayload (formulaire → API)', () => {
   const values = {
-    fields: { title: 'Far', description: '', prep_time: '20', cook_time: '', servings: '6' },
+    fields: { title: 'Far', description: '', servings: '6' },
+    durations: { prep_time: { hours: '', minutes: '20' }, cook_time: { hours: '', minutes: '' } },
     steps: ['Mélanger.', '  ', 'Cuire.'],
     ingredients: [
       { ingredient_name: '  Pruneaux ', quantity: '12', unit: ' ' },
@@ -67,6 +73,21 @@ describe('toRecipePayload (formulaire → API)', () => {
   it('nombres convertis, vides à null', () => {
     const payload = toRecipePayload(values)
     expect([payload.prep_time, payload.cook_time, payload.servings]).toEqual([20, null, 6])
+  })
+
+  it('durées : heures et minutes additionnées, envoyées en minutes ; aucun champ de saisie en trop', () => {
+    const payload = toRecipePayload({
+      ...values,
+      durations: { prep_time: { hours: '1', minutes: '120' }, cook_time: { hours: '2', minutes: '' } },
+    })
+    expect([payload.prep_time, payload.cook_time]).toEqual([180, 120])
+    expect(payload).not.toHaveProperty('durations')
+    expect(payload).not.toHaveProperty('prep_time_hours')
+  })
+
+  it('aller-retour d’une durée longue : 150 min → 2 h 30 → 150 min', () => {
+    const payload = toRecipePayload(valuesFromRecipe(apiRecipe({ prep_time: 150, cook_time: 180 })))
+    expect([payload.prep_time, payload.cook_time]).toEqual([150, 180])
   })
 
   it('lignes sans nom écartées ; noms nettoyés en minuscules ; quantités en nombre ; unité vide → null', () => {

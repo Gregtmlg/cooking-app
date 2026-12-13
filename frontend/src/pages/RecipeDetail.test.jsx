@@ -203,3 +203,19 @@ describe('RecipeDetail — recette introuvable', () => {
     expect(screen.queryByRole('heading', { name: 'Page introuvable' })).not.toBeInTheDocument()
   })
 })
+
+// Durées (feat/recipe-durations) : en heures au-delà de 90 min ; une durée nulle est cachée.
+describe('RecipeDetail — durées', () => {
+  it('en heures et minutes au-delà de 90 min, en minutes en deçà', async () => {
+    show(apiRecipe({ prep_time: 45, cook_time: 150 }))
+    expect(await screen.findByText('Préparation : 45 min')).toBeInTheDocument()
+    expect(screen.getByText('Cuisson : 2 h 30')).toBeInTheDocument()
+  })
+
+  it('une durée de 0 n’est pas affichée (ni « 0 » isolé)', async () => {
+    show(apiRecipe({ prep_time: 0, cook_time: null }))
+    await screen.findByRole('heading', { name: 'Far breton' })
+    expect(screen.queryByText(/Préparation/)).not.toBeInTheDocument()
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
+  })
+})

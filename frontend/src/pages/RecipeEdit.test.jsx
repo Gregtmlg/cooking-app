@@ -58,8 +58,10 @@ describe('RecipeEdit', () => {
     expect(field('description')).toHaveValue('Le vrai, aux pruneaux.')
     // Instructions en étapes (feat/recipe-steps) : une ligne du texte = une étape.
     expect(screen.getByRole('textbox', { name: 'Étape 1' })).toHaveValue('Mélanger, verser, cuire.')
-    expect(field('prep_time')).toHaveValue(20)
-    expect(field('cook_time')).toHaveValue(45)
+    // Durées en heures et minutes (feat/recipe-durations) : 20 et 45 min → 0 h vide + minutes.
+    expect(field('prep_time_hours')).toHaveValue(null)
+    expect(field('prep_time_minutes')).toHaveValue(20)
+    expect(field('cook_time_minutes')).toHaveValue(45)
     expect(field('servings')).toHaveValue(6)
     expect(all('ingredient_name').map((input) => input.value)).toEqual(['farine', 'pruneaux'])
     expect(all('quantity').map((input) => input.value)).toEqual(['250', ''])
@@ -75,7 +77,7 @@ describe('RecipeEdit', () => {
     await ready()
     expect(all('ingredient_name').map((input) => input.value)).toEqual([''])
     expect(field('description')).toHaveValue('')
-    expect(field('prep_time')).toHaveValue(null)
+    expect(field('prep_time_minutes')).toHaveValue(null)
   })
 
   it('recette d’autrui (can_edit faux, calculé par le serveur) : pas de formulaire', async () => {

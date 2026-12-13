@@ -25,12 +25,18 @@ describe('RecipeForm — libellés reliés', () => {
   it.each([
     ['Nom de la recette', 'textbox'],
     ['Description', 'textbox'],
-    ['Temps de préparation (min)', 'spinbutton'],
-    ['Temps de cuisson (min)', 'spinbutton'],
     ['Portions', 'spinbutton'],
   ])('« %s » désigne son champ', (label, role) => {
     show()
     expect(screen.getByLabelText(label)).toBe(screen.getByRole(role, { name: label }))
+  })
+
+  // Durées en heures et minutes (13/12/2026) : un groupe légendé par durée, deux champs.
+  it.each(['Temps de préparation', 'Temps de cuisson'])('« %s » : un groupe, heures et minutes', (legend) => {
+    show()
+    const group = screen.getByRole('group', { name: legend })
+    expect(within(group).getByRole('spinbutton', { name: 'heures' })).toBeInTheDocument()
+    expect(within(group).getByRole('spinbutton', { name: 'minutes' })).toBeInTheDocument()
   })
 
   it('« Visible par » désigne le sélecteur d’audience', () => {

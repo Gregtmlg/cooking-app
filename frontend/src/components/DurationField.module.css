@@ -1,0 +1,36 @@
+/* Durée : deux petits champs côte à côte, l'unité juste après chacun. */
+.group {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.legend {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.25rem;
+  padding: 0;
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.part {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.part input {
+  width: 5.5rem;
+}
+
+/* Le libellé de chaque champ est son unité, placée après lui (« [ 2 ] heures »). */
+.unit {
+  display: inline;
+  margin: 0;
+}

@@ -1,9 +1,16 @@
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.group import GroupRead
 from app.schemas.recipe_ingredient import RecipeIngredientCreate, RecipeIngredientRead
+
+# Durée en minutes (décision D5, 13/12/2026) : jamais négative. Contrôlée à l'ENTRÉE
+# seulement (création, modification) — pas dans RecipeRead : une éventuelle recette
+# ancienne enregistrée avec une durée négative doit rester lisible, pas lever une 500.
+# Simple validation Pydantic : aucune contrainte en base, donc aucune migration.
+Minutes = Annotated[int, Field(ge=0)]
 
 
 class RecipeBase(BaseModel):
@@ -16,6 +23,8 @@ class RecipeBase(BaseModel):
 
 
 class RecipeCreate(RecipeBase):
+    prep_time: Minutes | None = None
+    cook_time: Minutes | None = None
     ingredients: list[RecipeIngredientCreate] = []  # liste vide par défaut si absent
     # "Tous" (True, []), groupes (False, [slugs])
     # "Moi uniquement" (False, [])
@@ -34,8 +43,8 @@ class RecipeUpdate(RecipeBase):
     title: str | None = None
     description: str | None = None
     instructions: str | None = None
-    prep_time: int | None = None
-    cook_time: int | None = None
+    prep_time: Minutes | None = None
+    cook_time: Minutes | None = None
     servings: int | None = None
     ingredients: list[RecipeIngredientCreate] | None = (
         None  # None = None envoyé → pas de mise à jour des ingrédients
