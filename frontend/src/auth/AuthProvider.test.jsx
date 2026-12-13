@@ -65,6 +65,13 @@ function renderProvider() {
 
 const text = (id) => screen.getByTestId(id).textContent
 
+// Palette et titre de l'onglet sont posés par des EFFETS (useEffect), qui s'exécutent APRÈS
+// l'affichage. Attendre que l'écran dise « connecté » ne suffit donc pas : selon la machine,
+// l'effet n'a pas encore tourné (échec vu en CI le 13/12/2026, jamais en local). On attend
+// l'effet lui-même.
+const waitForTheme = (key) => waitFor(() => expect(document.documentElement.dataset.theme).toBe(key))
+const waitForTitle = (title) => waitFor(() => expect(document.title).toBe(title))
+
 beforeEach(() => {
   vi.mocked(authApi.getMe).mockResolvedValue(session())
 })
@@ -87,8 +94,8 @@ describe('AuthProvider — démarrage', () => {
     await waitFor(() => expect(text('status')).toBe('authenticated'))
     expect(text('profile')).toBe('Louise')
     expect(text('switch')).toBe('true')
-    expect(document.documentElement.dataset.theme).toBe('famille')
-    expect(document.title).toBe('Dingé Kitchen')
+    await waitForTheme('famille')
+    await waitForTitle('Dingé Kitchen')
   })
 
   it('/me refuse (pas de cookie, serveur injoignable) : anonyme, palette et marque neutres', async () => {
@@ -96,8 +103,8 @@ describe('AuthProvider — démarrage', () => {
     vi.mocked(authApi.getMe).mockRejectedValue({ response: { status: 401 } })
     renderProvider()
     await waitFor(() => expect(text('status')).toBe('anonymous'))
-    expect(document.documentElement.dataset.theme).toBeUndefined()
-    expect(document.title).toBe('La cuisine des copains')
+    await waitForTheme(undefined)
+    await waitForTitle('La cuisine des copains')
   })
 })
 
@@ -117,7 +124,7 @@ describe('AuthProvider — actions', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'login' }))
     expect(authApi.login).toHaveBeenCalledWith('louise', 'secret')
     await waitFor(() => expect(text('status')).toBe('authenticated'))
-    expect(document.documentElement.dataset.theme).toBe('famille')
+    await waitForTheme('famille')
   })
 
   it('connexion refusée : l’erreur remonte à la page, on reste anonyme', async () => {
@@ -143,7 +150,7 @@ describe('AuthProvider — actions', () => {
     const user = await ready(session({ theme: FAMILLE }))
     await user.click(screen.getByRole('button', { name: 'logout' }))
     await waitFor(() => expect(text('status')).toBe('anonymous'))
-    expect(document.documentElement.dataset.theme).toBeUndefined()
+    await waitForTheme(undefined)
   })
 
   it('choix du profil : appel au serveur, puis relecture complète de /me (le thème en dépend)', async () => {
