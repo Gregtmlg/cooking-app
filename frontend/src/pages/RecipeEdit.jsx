@@ -5,8 +5,9 @@
 
 import { useEffect, useState } from 'react'
 import { generatePath, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { errorMessage } from '../api/client'
+import { errorMessage, isNotFoundError } from '../api/client'
 import { getAudienceOptions, getIngredients, getRecipe, updateRecipe } from '../api/recipes'
+import NotFound from '../components/NotFound'
 import { hasImageChange, saveImageChoice } from '../media/imageChoice'
 import { ROUTES } from '../routes'
 import RecipeForm from './RecipeForm'
@@ -22,6 +23,8 @@ function RecipeEdit() {
   // L'erreur de CHARGEMENT remplace la page (rien à modifier) ; celles de l'ENVOI sont
   // affichées par le formulaire, sans perdre la saisie.
   const [loadError, setLoadError] = useState(null)
+  // Recette introuvable : même page que partout (R4b).
+  const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
     let ignore = false
@@ -47,7 +50,9 @@ function RecipeEdit() {
         })
       })
       .catch((err) => {
-        if (!ignore) setLoadError(errorMessage(err, 'Impossible de charger la recette.'))
+        if (ignore) return
+        if (isNotFoundError(err)) setNotFound(true)
+        else setLoadError(errorMessage(err, 'Impossible de charger la recette.'))
       })
     return () => {
       ignore = true
@@ -74,6 +79,7 @@ function RecipeEdit() {
     return null
   }
 
+  if (notFound) return <NotFound />
   if (loadError) return <p>{loadError}</p>
   if (!loaded) return <p>Chargement...</p>
 

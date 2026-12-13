@@ -105,3 +105,101 @@ describe('RecipeDetail — suppression', () => {
     expect(within(dialog).getByRole('button', { name: 'Supprimer' })).toBeEnabled()
   })
 })
+
+// Nombre de personnes (R4b, Q1–Q5) : règle de 3 dans le navigateur, rien n'est envoyé.
+describe('RecipeDetail — nombre de personnes', () => {
+  async function showRecipe(overrides = {}) {
+    show(apiRecipe(overrides))
+    return screen.findByRole('group', { name: 'Nombre de personnes' })
+  }
+
+  const ingredientTexts = () =>
+    within(screen.getByRole('region', { name: 'Ingrédients' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+
+  it('au départ : le nombre de la recette et les quantités saisies', async () => {
+    const group = await showRecipe()
+    expect(within(group).getByRole('status')).toHaveTextContent('6 personnes')
+    expect(ingredientTexts()).toEqual(['250 g de Farine', 'Pruneaux'])
+    expect(screen.queryByText(/Recette prévue pour/)).not.toBeInTheDocument()
+  })
+
+  it('« + » recalcule les quantités (arrondies) ; une quantité absente ne bouge pas', async () => {
+    const group = await showRecipe()
+    const user = userEvent.setup()
+    await user.click(within(group).getByRole('button', { name: 'Une personne de plus' }))
+    await user.click(within(group).getByRole('button', { name: 'Une personne de plus' }))
+    expect(within(group).getByRole('status')).toHaveTextContent('8 personnes')
+    expect(ingredientTexts()).toEqual(['335 g de Farine', 'Pruneaux']) // 333,3 → 335
+    expect(deleteRecipe).not.toHaveBeenCalled()
+  })
+
+  it('une fois changé : le rappel, la mention sur les instructions, et « revenir à »', async () => {
+    const group = await showRecipe()
+    const user = userEvent.setup()
+    await user.click(within(group).getByRole('button', { name: 'Une personne de moins' }))
+    expect(screen.getByText(/Recette prévue pour 6 personnes/)).toBeInTheDocument()
+    expect(
+      screen.getByText('Les quantités mentionnées dans les instructions devront peut-être être adaptées.'),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'revenir à 6' }))
+    expect(within(group).getByRole('status')).toHaveTextContent('6 personnes')
+    expect(ingredientTexts()).toEqual(['250 g de Farine', 'Pruneaux'])
+    expect(screen.queryByText(/devront peut-être être adaptées/)).not.toBeInTheDocument()
+  })
+
+  it('bornes : « − » inactif à 1 personne', async () => {
+    const group = await showRecipe({ servings: 2 })
+    const user = userEvent.setup()
+    const minus = within(group).getByRole('button', { name: 'Une personne de moins' })
+    await user.click(minus)
+    expect(within(group).getByRole('status')).toHaveTextContent('1 personne')
+    expect(minus).toBeDisabled()
+  })
+
+  it('sans nombre de personnes : pas de réglage', async () => {
+    show(apiRecipe({ servings: null }))
+    await screen.findByRole('heading', { name: 'Far breton' })
+    expect(screen.queryByRole('group', { name: 'Nombre de personnes' })).not.toBeInTheDocument()
+  })
+
+  it('sans aucune quantité : pas de réglage, le nombre reste dans les infos', async () => {
+    show(apiRecipe({ ingredients: [{ ingredient: { id: 2, name: 'pruneaux' }, quantity: null, unit: null }] }))
+    await screen.findByRole('heading', { name: 'Far breton' })
+    expect(screen.queryByRole('group', { name: 'Nombre de personnes' })).not.toBeInTheDocument()
+    expect(screen.getByText('6 personnes')).toBeInTheDocument()
+  })
+
+  it('quantité décimale écrite avec une virgule', async () => {
+    await showRecipe({ ingredients: [{ ingredient: { id: 3, name: 'bœuf' }, quantity: 1.2, unit: 'kg' }] })
+    expect(ingredientTexts()).toEqual(['1,2 kg de Bœuf'])
+  })
+})
+
+describe('RecipeDetail — recette introuvable', () => {
+  it('404 du serveur : la page « introuvable », pas « Erreur : … »', async () => {
+    vi.mocked(getRecipe).mockRejectedValue({ response: { status: 404, data: { detail: 'Recette introuvable.' } } })
+    renderWithAuth(
+      <Routes>
+        <Route path="/recipes/:id" element={<RecipeDetail />} />
+      </Routes>,
+      { route: '/recipes/999' },
+    )
+    expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Revenir à l’accueil' })).toHaveAttribute('href', '/')
+    expect(screen.queryByText(/Erreur/)).not.toBeInTheDocument()
+  })
+
+  it('une autre erreur reste affichée comme une erreur', async () => {
+    vi.mocked(getRecipe).mockRejectedValue({ response: { status: 500 } })
+    renderWithAuth(
+      <Routes>
+        <Route path="/recipes/:id" element={<RecipeDetail />} />
+      </Routes>,
+      { route: '/recipes/7' },
+    )
+    expect(await screen.findByText(/^Erreur :/)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Page introuvable' })).not.toBeInTheDocument()
+  })
+})

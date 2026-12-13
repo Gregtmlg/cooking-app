@@ -80,4 +80,15 @@ export function errorMessage(err, fallback = 'Une erreur est survenue. Réessaye
   if (typeof detail === 'string') return detail
   if (err.response?.status === 413) return 'Fichier trop lourd : 25 Mo au plus.'
   return fallback
-}
+}
+
+// « Il n'y a rien à cette adresse » (R4b) — pour afficher la page « introuvable » :
+//   - 404 : recette supprimée, ou invisible pour ce profil (le serveur ne distingue pas,
+//           exprès : il ne révèle pas qu'une recette existe) ;
+//   - 422 : identifiant qui n'est pas un nombre (« /recipes/abc »), refusé par FastAPI.
+// À n'utiliser que pour une requête qui LIT une ressource désignée par l'adresse : ailleurs,
+// un 422 veut dire « formulaire invalide ».
+export function isNotFoundError(err) {
+  const status = err.response?.status
+  return status === 404 || status === 422
+}

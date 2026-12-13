@@ -87,10 +87,19 @@ describe('RecipeEdit', () => {
     expect(screen.queryByRole('button', { name: 'Enregistrer la recette' })).not.toBeInTheDocument()
   })
 
+  // Modifié volontairement en R4b : l'exemple était un 404, qui mène désormais à la page
+  // « introuvable » (test suivant). Le cas général reste vérifié avec une autre erreur.
   it('échec du chargement : un message à la place du formulaire', async () => {
+    vi.mocked(getRecipe).mockRejectedValue({ response: { status: 503, data: { detail: 'Service indisponible.' } } })
+    show()
+    expect(await screen.findByText('Service indisponible.')).toBeInTheDocument()
+  })
+
+  it('recette introuvable (404) : la page « introuvable », pas de formulaire (R4b)', async () => {
     vi.mocked(getRecipe).mockRejectedValue({ response: { status: 404, data: { detail: 'Recette introuvable.' } } })
     show()
-    expect(await screen.findByText('Recette introuvable.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
   it('envoie toute la recette (audience comprise, « tout ou rien ») puis revient sur la recette', async () => {

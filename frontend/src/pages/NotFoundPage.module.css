@@ -1,0 +1,8 @@
+/* Pleine page, carte centrée verticalement. Le fond est celui du thème (body). */
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+}

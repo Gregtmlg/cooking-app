@@ -6,7 +6,7 @@
 
 import { AxiosError } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import api, { errorMessage, setAuthStateChangedHandler } from './client'
+import api, { errorMessage, isNotFoundError, setAuthStateChangedHandler } from './client'
 
 // Adaptateur qui répond `status` / `data`. Un vrai adaptateur rejette pour tout code hors
 // 2xx : on fait pareil, avec la même forme d'erreur.
@@ -129,5 +129,18 @@ describe('errorMessage : un message lisible à partir d’une erreur', () => {
     expect(errorMessage(new Error('Network Error'), 'Chargement impossible.')).toBe(
       'Chargement impossible.',
     )
+  })
+})
+
+describe('isNotFoundError', () => {
+  it('404 et 422 : rien à cette adresse', () => {
+    expect(isNotFoundError({ response: { status: 404 } })).toBe(true)
+    expect(isNotFoundError({ response: { status: 422 } })).toBe(true)
+  })
+
+  it('les autres erreurs, et l’absence de réponse (réseau), non', () => {
+    expect(isNotFoundError({ response: { status: 403 } })).toBe(false)
+    expect(isNotFoundError({ response: { status: 500 } })).toBe(false)
+    expect(isNotFoundError(new Error('Network Error'))).toBe(false)
   })
 })

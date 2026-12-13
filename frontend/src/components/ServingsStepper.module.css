@@ -1,0 +1,30 @@
+/* Réglage du nombre de personnes. Boutons : apparence commune (styles/buttons.module.css). */
+.wrap {
+  margin-bottom: 1rem;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.step {
+  composes: neutral icon from '../styles/buttons.module.css';
+}
+
+.value {
+  min-width: 7rem;
+  text-align: center;
+  font-weight: 500;
+}
+
+.reminder {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.reset {
+  composes: quiet from '../styles/buttons.module.css';
+}
