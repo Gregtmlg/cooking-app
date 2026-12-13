@@ -8,6 +8,7 @@ describe('emptyRecipeValues', () => {
   it('formulaire vierge : une ligne d’ingrédient vide, « Moi uniquement »', () => {
     const values = emptyRecipeValues()
     expect(values.ingredients).toEqual([{ ingredient_name: '', quantity: '', unit: '' }])
+    expect(values.steps).toEqual([''])
     expect(values.audience).toEqual(['private'])
     expect(Object.values(values.fields).every((value) => value === '')).toBe(true)
   })
@@ -23,7 +24,6 @@ describe('valuesFromRecipe (API → formulaire)', () => {
     expect(values.fields).toEqual({
       title: 'Far breton',
       description: 'Le vrai, aux pruneaux.',
-      instructions: 'Mélanger, verser, cuire.',
       prep_time: 20,
       cook_time: 45,
       servings: 6,
@@ -32,7 +32,13 @@ describe('valuesFromRecipe (API → formulaire)', () => {
       { ingredient_name: 'farine', quantity: 250, unit: 'g' },
       { ingredient_name: 'pruneaux', quantity: '', unit: '' },
     ])
+    expect(values.steps).toEqual(['Mélanger, verser, cuire.'])
     expect(values.audience).toEqual(['famille'])
+  })
+
+  it('instructions : une étape par ligne (numéros tapés retirés) ; sans instructions → une étape vide', () => {
+    expect(valuesFromRecipe(apiRecipe({ instructions: '1. Mélanger\n2. Cuire' })).steps).toEqual(['Mélanger', 'Cuire'])
+    expect(valuesFromRecipe(apiRecipe({ instructions: '' })).steps).toEqual([''])
   })
 
   it('champs absents → chaînes vides ; sans ingrédient → une ligne vide', () => {
@@ -48,7 +54,8 @@ describe('valuesFromRecipe (API → formulaire)', () => {
 
 describe('toRecipePayload (formulaire → API)', () => {
   const values = {
-    fields: { title: 'Far', description: '', instructions: 'Cuire.', prep_time: '20', cook_time: '', servings: '6' },
+    fields: { title: 'Far', description: '', prep_time: '20', cook_time: '', servings: '6' },
+    steps: ['Mélanger.', '  ', 'Cuire.'],
     ingredients: [
       { ingredient_name: '  Pruneaux ', quantity: '12', unit: ' ' },
       { ingredient_name: '   ', quantity: '3', unit: 'g' },
@@ -67,6 +74,10 @@ describe('toRecipePayload (formulaire → API)', () => {
       { ingredient_name: 'pruneaux', quantity: 12, unit: null },
       { ingredient_name: 'lait', quantity: 0.5, unit: 'l' },
     ])
+  })
+
+  it('étapes recollées en un texte, une par ligne, étapes vides écartées', () => {
+    expect(toRecipePayload(values).instructions).toBe('Mélanger.\nCuire.')
   })
 
   it('audience : toujours les deux champs (règle « tout ou rien »)', () => {

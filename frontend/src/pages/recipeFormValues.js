@@ -5,15 +5,17 @@
 // Fonctions pures, sans React : testées seules (recipeFormValues.test.js).
 
 import { fromApiAudience, toApiAudience } from '../api/recipes'
+import { joinSteps, splitSteps } from '../recipes/steps'
 
 const EMPTY_INGREDIENT = { ingredient_name: '', quantity: '', unit: '' }
 
 // Formulaire vierge (création). Audience : « Moi uniquement » présélectionné — la même règle
-// que le serveur, mais AFFICHÉE.
+// que le serveur, mais AFFICHÉE. Instructions : une étape vide, prête à remplir.
 export function emptyRecipeValues() {
   return {
-    fields: { title: '', description: '', instructions: '', prep_time: '', cook_time: '', servings: '' },
+    fields: { title: '', description: '', prep_time: '', cook_time: '', servings: '' },
     ingredients: [{ ...EMPTY_INGREDIENT }],
+    steps: [''],
     audience: ['private'],
   }
 }
@@ -29,7 +31,6 @@ export function valuesFromRecipe(recipe) {
     fields: {
       title: recipe.title,
       description: recipe.description ?? '',
-      instructions: recipe.instructions,
       prep_time: recipe.prep_time ?? '',
       cook_time: recipe.cook_time ?? '',
       servings: recipe.servings ?? '',
@@ -43,6 +44,8 @@ export function valuesFromRecipe(recipe) {
             unit: line.unit ?? '',
           }))
         : [{ ...EMPTY_INGREDIENT }],
+    // Instructions : une étape par ligne (recipes/steps.js) ; sans instructions, une étape vide.
+    steps: splitSteps(recipe.instructions).length > 0 ? splitSteps(recipe.instructions) : [''],
     audience: fromApiAudience(recipe), // API → puces
   }
 }
@@ -50,9 +53,11 @@ export function valuesFromRecipe(recipe) {
 // Valeurs du formulaire → corps de la requête. Les puces d'audience sont traduites par
 // api/recipes.js, seule couche qui connaît la forme JSON de l'audience.
 export function toRecipePayload(values) {
-  const { fields, ingredients, audience } = values
+  const { fields, ingredients, steps, audience } = values
   return {
     ...fields,
+    // Étapes → texte, une par ligne ; aucune étape → '' (accepté par le serveur).
+    instructions: joinSteps(steps),
     prep_time: fields.prep_time ? parseInt(fields.prep_time) : null,
     cook_time: fields.cook_time ? parseInt(fields.cook_time) : null,
     servings: fields.servings ? parseInt(fields.servings) : null,

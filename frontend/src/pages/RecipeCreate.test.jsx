@@ -58,7 +58,8 @@ describe('RecipeCreate', () => {
     await screen.findByRole('heading', { name: 'Créer une recette' })
     await fill(user, field('title'), 'Kouign-amann')
     await fill(user, field('description'), 'Beurre et sucre.')
-    await fill(user, field('instructions'), 'Feuilleter.')
+    // Instructions en étapes (feat/recipe-steps) : la 1re étape remplace l'ancien champ unique.
+    await fill(user, screen.getByRole('textbox', { name: 'Étape 1' }), 'Feuilleter.')
     await fill(user, field('prep_time'), '40')
     await fill(user, field('cook_time'), '35')
     await fill(user, field('servings'), '8')

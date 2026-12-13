@@ -3,6 +3,7 @@ import { generatePath, useParams, useNavigate, Link } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import { getRecipe, deleteRecipe } from '../api/recipes'
 import Avatar from '../components/Avatar'
+import { splitSteps } from '../recipes/steps'
 import { ROUTES } from '../routes'
 import styles from './RecipeDetail.module.css'
 
@@ -28,22 +29,28 @@ function RecipeDetail() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    async function fetchRecipe() {
-      try {
-        const data = await getRecipe(id)
-        setRecipe(data)
-      } catch (err) {
-        setError(errorMessage(err))
-      } finally {
-        setLoading(false)
-      }
+    // Drapeau `ignore` : une réponse arrivée après qu'on a quitté la page (ou changé de
+    // recette) est ignorée. Dette notée le 18/10/2026, soldée ici.
+    let ignore = false
+    getRecipe(id)
+      .then((data) => {
+        if (!ignore) setRecipe(data)
+      })
+      .catch((err) => {
+        if (!ignore) setError(errorMessage(err))
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false)
+      })
+    return () => {
+      ignore = true
     }
-
-    fetchRecipe()
   }, [id])
 
   if (loading) return <p>Chargement...</p>
   if (error) return <p>Erreur : {error}</p>
+
+  const steps = splitSteps(recipe.instructions)
 
   async function handleDelete() {
     const confirmed = window.confirm('Êtes-vous sûr de vouloir supprimer cette recette ?')
@@ -114,8 +121,23 @@ function RecipeDetail() {
           </ul>
         )}
 
-        <h3 className={styles.sectionTitle}>Instructions</h3>
-        <p className={styles.instructions}>{recipe.instructions}</p>
+        {/* Instructions en étapes : une ligne du texte = une étape (recipes/steps.js).
+            Sans instructions, la section n'apparaît pas. */}
+        {steps.length > 0 && (
+          <>
+            <h3 className={styles.sectionTitle}>Instructions</h3>
+            <ol className={styles.steps}>
+              {steps.map((step, index) => (
+                <li key={index} className={styles.stepItem}>
+                  <span className={styles.stepNumber} aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
 
         {/* Droits calculés par le SERVEUR (can_edit) : le front n'en recalcule aucun. */}
         {recipe.can_edit && (
@@ -129,4 +151,4 @@ function RecipeDetail() {
   )
 }
 
-export default RecipeDetail
+export default RecipeDetail
