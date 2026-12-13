@@ -92,3 +92,42 @@ describe('RecipeForm — envoi', () => {
     expect(onSave).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('RecipeForm — ingrédients (T5)', () => {
+  const OPTIONS = [
+    { id: 1, name: 'farine' },
+    { id: 2, name: 'crème fraîche' },
+  ]
+
+  it('le nom d’un ingrédient propose les ingrédients connus ; choisir remplit la ligne', async () => {
+    const { user, onSave } = show({ ingredientOptions: OPTIONS })
+    const field = screen.getByRole('combobox', { name: 'Ingrédient 1' })
+    await user.type(field, 'creme')
+    await user.click(screen.getByRole('option', { name: 'Crème fraîche' }))
+    expect(field).toHaveValue('Crème fraîche')
+    await user.type(screen.getByLabelText('Nom de la recette'), 'Crêpes')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer la recette' }))
+    expect(onSave.mock.calls[0][0].data.ingredients).toEqual([
+      { ingredient_name: 'crème fraîche', quantity: null, unit: null },
+    ])
+  })
+
+  it('X1 : un nom inconnu est signalé comme nouvel ingrédient, et décrit le champ', async () => {
+    const { user } = show({ ingredientOptions: OPTIONS })
+    const field = screen.getByRole('combobox', { name: 'Ingrédient 1' })
+    await user.type(field, 'farinne')
+    const hint = screen.getByText('« farinne » sera ajouté comme nouvel ingrédient.')
+    expect(field).toHaveAttribute('aria-describedby', hint.id)
+  })
+
+  it('X1 : pas de signal pour un ingrédient connu, quelle que soit la casse ou l’accent', async () => {
+    const { user } = show({ ingredientOptions: OPTIONS })
+    await user.type(screen.getByRole('combobox', { name: 'Ingrédient 1' }), 'CREME FRAICHE')
+    expect(screen.queryByText(/sera ajouté comme nouvel ingrédient/)).not.toBeInTheDocument()
+  })
+
+  it('X1 : rien pour une ligne vide', () => {
+    show({ ingredientOptions: OPTIONS })
+    expect(screen.queryByText(/nouvel ingrédient/)).not.toBeInTheDocument()
+  })
+})

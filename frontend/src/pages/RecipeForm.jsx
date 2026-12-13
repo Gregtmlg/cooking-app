@@ -20,11 +20,13 @@
 // du champ, un clic sur le libellé y place le curseur, et les tests trouvent les champs
 // comme un utilisateur. Les groupes (Image, Ingrédients) sont des <fieldset> légendés.
 
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import AudienceSelect from '../components/AudienceSelect'
+import Combobox from '../components/Combobox'
 import ImageField from '../components/ImageField'
 import SubmitStatus from '../components/SubmitStatus'
 import { NO_IMAGE_CHANGE } from '../media/imageChoice'
+import { normalizeText } from '../search/textSearch'
 import { emptyIngredient, toRecipePayload } from './recipeFormValues'
 import styles from './RecipeForm.module.css'
 
@@ -39,7 +41,6 @@ export default function RecipeForm({
 }) {
   const id = useId()
   const fieldId = (name) => `${id}-${name}`
-  const datalistId = fieldId('ingredients-list')
 
   // `initialValues` n'est lu qu'au premier affichage : la page ne monte le formulaire
   // qu'une fois ses données chargées (modification), ou vierge (création).
@@ -51,15 +52,24 @@ export default function RecipeForm({
   const [submitting, setSubmitting] = useState(false)
   const [step, setStep] = useState(null) // { label, progress } ou null
 
+  // Noms des ingrédients connus (suggestions du combobox), et leurs formes normalisées pour
+  // reconnaître un NOUVEL ingrédient (X1) sans tenir compte de la casse ni des accents.
+  const ingredientNames = useMemo(() => ingredientOptions.map((option) => option.name), [ingredientOptions])
+  const knownNames = useMemo(() => new Set(ingredientNames.map(normalizeText)), [ingredientNames])
+  const isNewIngredient = (name) => normalizeText(name) !== '' && !knownNames.has(normalizeText(name))
+
   function handleChange(event) {
     const { name, value } = event.target
     setFields({ ...fields, [name]: value })
   }
 
   // Une ligne d'ingrédient change : nouveau tableau, seule la ligne `index` est remplacée.
-  function handleIngredientChange(index, event) {
-    const { name, value } = event.target
+  function setIngredientField(index, name, value) {
     setIngredients(ingredients.map((line, i) => (i === index ? { ...line, [name]: value } : line)))
+  }
+
+  function handleIngredientChange(index, event) {
+    setIngredientField(index, event.target.name, event.target.value)
   }
 
   async function handleSubmit(event) {
@@ -130,55 +140,62 @@ export default function RecipeForm({
 
         <fieldset className={styles.group}>
           <legend className={styles.legend}>Ingrédients</legend>
-          {/* Suggestions natives du navigateur : remplacées par le combobox en T5. */}
-          <datalist id={datalistId}>
-            {ingredientOptions.map((option) => (
-              <option key={option.id} value={option.name.charAt(0).toUpperCase() + option.name.slice(1)} />
-            ))}
-          </datalist>
           {ingredients.map((line, index) => {
             const n = index + 1 // numéro lu par les lecteurs d'écran : « Ingrédient 2 »
+            const hintId = fieldId(`new-ingredient-${index}`)
+            const isNew = isNewIngredient(line.ingredient_name)
             return (
-              <div key={index} className={styles.ingredientRow}>
-                <input
-                  className={styles.ingredientName}
-                  list={datalistId}
-                  name="ingredient_name"
-                  aria-label={`Ingrédient ${n}`}
-                  value={line.ingredient_name}
-                  onChange={(event) => handleIngredientChange(index, event)}
-                  placeholder="Tomate"
-                />
-                <input
-                  className={styles.ingredientQuantity}
-                  type="number"
-                  name="quantity"
-                  aria-label={`Quantité de l'ingrédient ${n}`}
-                  value={line.quantity}
-                  onChange={(event) => handleIngredientChange(index, event)}
-                  placeholder="200"
-                />
-                <input
-                  className={styles.ingredientUnit}
-                  name="unit"
-                  aria-label={`Unité de l'ingrédient ${n}`}
-                  value={line.unit}
-                  onChange={(event) => handleIngredientChange(index, event)}
-                  placeholder="g"
-                />
-                <button
-                  type="button"
-                  className={styles.removeButton}
-                  onClick={() => setIngredients(ingredients.filter((_, i) => i !== index))}
-                  aria-label={`Supprimer l'ingrédient ${n}`}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M3 6h18" />
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    <line x1="10" y1="11" x2="10" y2="17" />
-                    <line x1="14" y1="11" x2="14" y2="17" />
-                  </svg>
-                </button>
+              <div key={index} className={styles.ingredientLine}>
+                <div className={styles.ingredientRow}>
+                  {/* Combobox (T5) : suggestions des ingrédients connus, saisie libre permise. */}
+                  <Combobox
+                    className={styles.ingredientName}
+                    name="ingredient_name"
+                    aria-label={`Ingrédient ${n}`}
+                    aria-describedby={isNew ? hintId : undefined}
+                    value={line.ingredient_name}
+                    onChange={(text) => setIngredientField(index, 'ingredient_name', text)}
+                    options={ingredientNames}
+                    placeholder="Tomate"
+                  />
+                  <input
+                    className={styles.ingredientQuantity}
+                    type="number"
+                    name="quantity"
+                    aria-label={`Quantité de l'ingrédient ${n}`}
+                    value={line.quantity}
+                    onChange={(event) => handleIngredientChange(index, event)}
+                    placeholder="200"
+                  />
+                  <input
+                    className={styles.ingredientUnit}
+                    name="unit"
+                    aria-label={`Unité de l'ingrédient ${n}`}
+                    value={line.unit}
+                    onChange={(event) => handleIngredientChange(index, event)}
+                    placeholder="g"
+                  />
+                  <button
+                    type="button"
+                    className={styles.removeButton}
+                    onClick={() => setIngredients(ingredients.filter((_, i) => i !== index))}
+                    aria-label={`Supprimer l'ingrédient ${n}`}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 6h18" />
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                      <line x1="10" y1="11" x2="10" y2="17" />
+                      <line x1="14" y1="11" x2="14" y2="17" />
+                    </svg>
+                  </button>
+                </div>
+                {/* X1 : un nom inconnu sera créé à l'enregistrement — le signaler aide à
+                    repérer une faute de frappe (« farinne ») avant de créer un doublon. */}
+                {isNew && (
+                  <p id={hintId} className={styles.newIngredient}>
+                    « {line.ingredient_name.trim()} » sera ajouté comme nouvel ingrédient.
+                  </p>
+                )}
               </div>
             )
           })}
